@@ -15,7 +15,13 @@ import { initializeWasm } from "../../dist/runtime.js";
 import { inspectToolchain } from "../../dist/doctor.js";
 import { createBuildScheduler } from "../../dist/build-scheduler.js";
 const plugin: Plugin = vooya({ framework: "vue", toolchain: { mode: "system" } });
-defineConfig({ plugins: [plugin] });
+const goPlugin: Plugin = vooya({ framework: "react", go: { moduleRoot: "model", contractPath: "store.json" } });
+const mixedPlugins: Plugin[] = vooya({ framework: "vue", rust: {}, go: { moduleRoot: "model", contractPath: "store.json" } });
+defineConfig({ plugins: [plugin, goPlugin, mixedPlugins] });
+// @ts-expect-error framework belongs to the common plugin configuration
+vooya({ go: { moduleRoot: "model", contractPath: "store.json", framework: "react" } });
+// @ts-expect-error the Go boundary contract is required
+vooya({ go: { moduleRoot: "model" } });
 const result: Promise<{ memory: WebAssembly.Memory }> = initializeWasm(async () => ({ memory: new WebAssembly.Memory({ initial: 1 }) }));
 inspectToolchain({ cargoPath: "/tools/cargo", workspaceRoot: ".generated", run(command, args, options) { return options?.cwd ?? ""; } });
 createBuildScheduler({ build() {}, onError(error) {

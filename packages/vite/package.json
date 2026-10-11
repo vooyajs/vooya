@@ -42,7 +42,7 @@
     }
   },
   "scripts": {
-    "build": "npm run build --prefix ../compiler && npm run build --prefix ../build-core && tsc -p tsconfig.json",
+    "build": "npm run build --prefix ../compiler && npm run build --prefix ../build-core && npm run build --prefix ../provider-go && tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "npm run build && node --test src/*.test.js"
   },
@@ -52,6 +52,7 @@
   "dependencies": {
     "@vooya/build-core": "0.2.0-alpha.0",
     "@vooya/core": "0.1.0-beta.0",
-    "@vooya/compiler": "0.1.0-beta.0"
+    "@vooya/compiler": "0.1.0-beta.0",
+    "@vooya/provider-go": "0.2.0-alpha.0"
   }
 }

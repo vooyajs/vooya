@@ -17,6 +17,13 @@ may remain JavaScript when Node or a consumer tool must execute them directly.
 
 The public plugin entry is `vooya()` from `@vooya/vite`.
 
+The unreleased [Go Store experiment](../guide/go-store.md) uses this same entry:
+`vooya({ framework: "vue", go: { moduleRoot: "model", contractPath: "store.json" } })`.
+Go-only configuration skips Rust compilation. Include a `rust` object to enable
+both providers; omitting both preserves the Rust default. `framework` and
+`workspace.root` are shared, while compiler-specific settings live under each
+language. Go supports Vue/React Stores only; Go Components are not implemented.
+
 The plugin requires Vite `>=7 <9`. Vite+ is tested as a separate
 toolchain because it aliases `vite` to `@voidzero-dev/vite-plus-core`; it still
 uses the same `vooya()` plugin and does not create a second Vooya adapter API.

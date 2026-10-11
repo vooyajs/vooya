@@ -73,7 +73,7 @@ try {
       assert(files.has("dist/index.d.ts"), name, "archive is missing build types");
     }
     if (name === "@vooya/provider-go") {
-      for (const file of ["go/go.mod", "go/store.go", "dist/vite.js", "dist/runtime.js", "dist/worker.js"]) {
+      for (const file of ["go/go.mod", "go/store.go", "dist/runtime.js", "dist/worker.js"]) {
         assert(files.has(file), name, `archive is missing Go provider asset ${file}`);
       }
     }
@@ -83,6 +83,8 @@ try {
     if (name === "@vooya/vite") {
       for (const file of [
         "dist/index.d.ts",
+        "dist/go-provider.js",
+        "dist/go-provider.d.ts",
         "dist/build-core.d.ts",
         "dist/voo-format.d.ts",
         "dist/runtime.d.ts",
@@ -195,6 +197,10 @@ import { prepareToolchain } from "@vooya/preset";
 void parseVooComponent;
 void vooya;
 void vooya({ framework: "svelte" });
+void vooya({ framework: "react", go: { moduleRoot: "model", contractPath: "store.json" } });
+void vooya({ framework: "vue", rust: {}, go: { moduleRoot: "model", contractPath: "store.json" }, workspace: { root: ".generated" } });
+// @ts-expect-error framework is shared, not configured per provider.
+void vooya({ go: { moduleRoot: "model", contractPath: "store.json", framework: "react" } });
 // @ts-expect-error unknown framework adapters must fail at the public type boundary.
 void vooya({ framework: "angular" });
 const component: SourceComponent = {

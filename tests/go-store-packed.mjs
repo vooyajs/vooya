@@ -11,13 +11,14 @@ const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 function run(command, args, cwd = directory) { return execFileSync(command, args, { cwd, encoding: "utf8", timeout: 120000, stdio: ["ignore", "pipe", "pipe"] }); }
 try {
   const dependencies = {};
-  for (const name of ["provider-go", "vue"]) {
+  for (const name of ["compiler", "core", "provider-rust", "build-core", "provider-go", "vite", "vue"]) {
     const packed = JSON.parse(run(npm, ["pack", "--workspace", `@vooya/${name}`, "--json", "--pack-destination", directory], root));
     assert.equal(packed.length, 1);
     if (name === "provider-go") {
       const files = new Set(packed[0].files.map((file) => file.path));
-      for (const asset of ["go/go.mod", "go/store.go", "dist/index.js", "dist/vite.js", "dist/worker.js", "dist/runtime.js"]) assert.ok(files.has(asset), `packed ${asset}`);
+      for (const asset of ["go/go.mod", "go/store.go", "dist/index.js", "dist/worker.js", "dist/runtime.js"]) assert.ok(files.has(asset), `packed ${asset}`);
     }
+    if (name === "vite") assert.ok(packed[0].files.some((file) => file.path === "dist/go-provider.js"));
     dependencies[`@vooya/${name}`] = `file:${resolve(directory, packed[0].filename)}`;
   }
   for (const name of ["vite", "vue"]) dependencies[name] = JSON.parse(await readFile(resolve(root, "node_modules", name, "package.json"), "utf8")).version;

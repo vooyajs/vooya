@@ -20,6 +20,7 @@ try {
       pack("@vooya/compiler"),
       pack("@vooya/core"),
       pack("@vooya/provider-rust"),
+      pack("@vooya/provider-go"),
       pack("@vooya/build-core"),
       pack("@vooya/vite"),
     ],

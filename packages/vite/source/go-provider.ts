@@ -1,13 +1,14 @@
+import { resolveVooyaWorkspace } from "@vooya/build-core";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { normalizePath, type Plugin, type ResolvedConfig, type ViteDevServer } from "vite";
-import { buildGoStore, isInside, type GoBuildArtifact, type GoBuildOptions } from "./build.js";
-import { parseGoStoreContract, type GoStoreContract } from "./contract.js";
+import { buildGoStore, isInside, type GoBuildArtifact, type GoBuildOptions } from "@vooya/provider-go";
+import { parseGoStoreContract, type GoStoreContract } from "@vooya/provider-go";
 
-export type VooyaGoOptions = Omit<GoBuildOptions, "applicationRoot" | "buildMode" | "signal">;
+export type VooyaGoOptions = Omit<GoBuildOptions, "applicationRoot" | "buildMode" | "signal" | "framework">;
 
-/** Experimental Go-only integration. Does not change vooya() or the Rust ABI. */
-export function vooyaGo(options: VooyaGoOptions): Plugin {
+/** Internal provider plugin, composed by the public vooya() entry. */
+export function createGoPlugin(options: VooyaGoOptions, framework: "vue" | "react", workspaceRoot?: string): Plugin {
   let config: ResolvedConfig;
   let server: ViteDevServer | undefined;
   let contract: GoStoreContract;
@@ -17,11 +18,11 @@ export function vooyaGo(options: VooyaGoOptions): Plugin {
   let closed = false;
   let queue = Promise.resolve();
   const controller = new AbortController();
-  const framework = options.framework ?? "vue";
+  let outputDir: string;
   const moduleId = () => `virtual:vooya-go/${contract.name}`;
   const compile = async (): Promise<void> => {
     try {
-      const built = await buildGoStore({ ...options, applicationRoot: config.root,
+      const built = await buildGoStore({ ...options, framework, outputDir, applicationRoot: config.root,
         buildMode: config.command === "build" ? "production" : "development", signal: controller.signal });
       if (built.contract.name !== contract.name) throw new Error("Changing a Go Store name requires restarting Vite.");
       artifact = built;
@@ -36,7 +37,7 @@ export function vooyaGo(options: VooyaGoOptions): Plugin {
   };
   const relevant = (file: string): boolean => {
     const path = resolve(file);
-    const output = resolve(config.root, options.outputDir ?? `.vooya/go/${contract.name}`);
+    const output = outputDir;
     if (isInside(path, output) || path.startsWith(`${output}.staging-`) || path.startsWith(`${output}.previous-`)) return false;
     return path === resolve(config.root, options.contractPath) ||
       (artifact?.watchedFiles.includes(path) ?? false) ||
@@ -67,6 +68,10 @@ export function vooyaGo(options: VooyaGoOptions): Plugin {
     async configResolved(resolved) {
       config = resolved;
       contract = parseGoStoreContract(JSON.parse(await readFile(resolve(config.root, options.contractPath), "utf8")) as unknown);
+      const workspace = resolveVooyaWorkspace(config.root, workspaceRoot);
+      outputDir = options.outputDir === undefined
+        ? resolve(workspace.root, "go", contract.name)
+        : resolve(config.root, options.outputDir);
     },
     async buildStart() {
       try { await enqueue(); } catch (cause) {

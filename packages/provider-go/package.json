@@ -4,21 +4,38 @@
   "description": "Experimental standard Go Store provider for Vooya.",
   "type": "module",
   "license": "MIT OR Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/vooyajs/vooya.git", "directory": "packages/provider-go" },
-  "publishConfig": { "access": "public" },
-  "files": ["dist", "go", "LICENSE-MIT", "LICENSE-APACHE"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vooyajs/vooya.git",
+    "directory": "packages/provider-go"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "go",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./vite": { "types": "./dist/vite.d.ts", "import": "./dist/vite.js" },
-    "./runtime": { "types": "./dist/runtime.d.ts", "import": "./dist/runtime.js" },
-    "./worker": { "types": "./dist/worker.d.ts", "import": "./dist/worker.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "import": "./dist/worker.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.js"
-  },
-  "peerDependencies": { "vite": ">=7 <9" },
-  "peerDependenciesMeta": { "vite": { "optional": true } }
+  }
 }

@@ -35,7 +35,7 @@ try {
   mkdirSync(join(app, "src"), { recursive: true });
   const packs = join(root, "packs");
   mkdirSync(packs);
-  const packages = registry ? Object.entries(registryVersions).map(([name, version]) => `@vooya/${name}@${version}`) : Object.keys(registryVersions).map(name => {
+  const packages = registry ? Object.entries(registryVersions).map(([name, version]) => `@vooya/${name}@${version}`) : [...Object.keys(registryVersions), "provider-go"].map(name => {
     const [packed] = JSON.parse(run(["pack", "--workspace", `@vooya/${name}`, "--pack-destination", packs, "--json"], repositoryRoot));
     return join(packs, packed.filename);
   });

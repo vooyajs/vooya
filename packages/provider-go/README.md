@@ -17,7 +17,7 @@ required for this path.
 
 ```sh
 npm ci --ignore-scripts
-npm run build --workspace @vooya/provider-go
+npm run build --workspace @vooya/vite
 npm run build --workspace @vooya/vue
 npx vite --config tests/fixtures/go-store/vite.config.mjs
 ```
@@ -28,10 +28,13 @@ and open `/react.html`.
 
 ## Consumer setup
 
-Until the package is released, build and pack `@vooya/provider-go` and the
-chosen Vooya adapter from this checkout. Install the resulting tarballs in the
-consumer alongside Vite and Vue or React. `test:go-packed` exercises this path
-in a clean temporary npm project.
+Until these changes are released, build and pack `@vooya/vite`,
+`@vooya/provider-go`, `@vooya/build-core`, `@vooya/provider-rust`,
+`@vooya/compiler`, `@vooya/core`, and the chosen Vooya adapter from this checkout.
+Install the matching tarballs alongside Vite and Vue or React. `test:go-packed`
+exercises this path in a clean temporary npm project. Preparing the complete
+package graph includes building the Rust runtime and requires Cargo and
+wasm-bindgen; a Go-only consumer build does not invoke them.
 
 Put the Go main package in `model/`. Its `go.mod` references the SDK shipped
 inside the installed npm package:
@@ -72,16 +75,31 @@ Describe the boundary in `store.json`:
 Configure Vite:
 
 ```js
-import { vooyaGo } from "@vooya/provider-go/vite";
+import { vooya } from "@vooya/vite";
 
 export default {
-  plugins: [vooyaGo({
-    moduleRoot: "model",
-    contractPath: "store.json",
+  plugins: [vooya({
     framework: "vue", // or "react"
+    go: {
+      moduleRoot: "model",
+      contractPath: "store.json",
+    },
   })],
 };
 ```
+
+`vooya()` is the single Vite entry. Only `go` configured means only Go is
+built; adding `rust: { sourceRoot: "src/rust" }` enables Rust alongside Go.
+Calling `vooya()` without either language option keeps the existing Rust default.
+`framework` and `workspace: { root: ".vooya" }` are shared options. Go output
+normally lives in `<workspace.root>/go/<StoreName>`; `go.outputDir` overrides it.
+Go paths resolve from the Vite application root. `go.goPath` optionally selects
+the Go executable. Language-specific build fields differ: Rust uses Cargo
+options, while Go uses an authored module and a Store contract.
+
+Go currently supports **Stores only**, with Vue and React. Go Components are
+not implemented. The shared entry does not imply identical capabilities for
+every language.
 
 Include `.vooya/go/Statistics/store.d.ts` in the application's TypeScript
 configuration. The declaration is generated when the provider builds. The
@@ -155,12 +173,15 @@ measured fixture cost, not a speedup claim or a prediction for other Go librarie
 npm run test:provider-go  # contract and host lifecycle tests, no Go required
 npx playwright install chromium
 npm run test:go-store     # real Go builds, Vue/React types, browser and dev recovery
-npm run test:go-packed    # clean consumer of npm-packed provider and SDK
+npm run test:go-packed    # clean consumer of the unified plugin, provider and SDK
+npm run test:go-mixed     # Rust + Go in one app (requires Rust tools too)
 ```
 
 The browser fixtures cover `math/big`, Unicode, notifications, stable
 snapshots, independent instances, model errors, strict numeric inputs, loading
 cancellation, cooperative runtime exit, unmount/remount, compile-error artifact
 retention, local dependency invalidation, panic cleanup, and development recovery. The packed Vue suite covers Vite 7.3.6 and Vite 8.2.1 production builds.
-The experimental integration workflow runs the Go path separately from Rust
+The mixed suite also verifies both languages in one application, a shared
+workspace override, production actions and development rebuild recovery. The
+experimental integration workflow runs these checks separately from Rust
 release acceptance.

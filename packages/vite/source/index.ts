@@ -21,6 +21,8 @@ import {
   renderRustStoreModule,
 } from "@vooya/build-core";
 import type { RustBuildOptions } from "@vooya/build-core";
+import { createGoPlugin, type VooyaGoOptions } from "./go-provider.js";
+export type { VooyaGoOptions } from "./go-provider.js";
 import { createBuildScheduler } from "./build-scheduler.js";
 import {
   compileVooStyle,
@@ -51,11 +53,29 @@ export type VooyaFramework = "vue" | "react" | "solid" | "svelte" | "octane";
 export interface VooyaPluginOptions {
   framework?: VooyaFramework;
   rust?: RustBuildOptions;
+  go?: VooyaGoOptions;
   toolchain?: { cargoPath?: string; mode?: "auto" | "system" | "managed" };
   workspace?: { root?: string };
 }
 
-export function vooya({
+// Preserve the single-plugin return type for existing Rust and Go-only callers.
+export function vooya(options: VooyaPluginOptions & { rust: RustBuildOptions; go: VooyaGoOptions }): Plugin[];
+export function vooya(options?: VooyaPluginOptions & ({ go?: undefined } | { rust?: undefined })): Plugin;
+export function vooya(options: VooyaPluginOptions): Plugin | Plugin[];
+export function vooya(options: VooyaPluginOptions = {}): Plugin | Plugin[] {
+  const framework = options.framework ?? "vue";
+  if (!isSupportedFramework(framework)) throw new Error(`Unknown Vooya framework ${framework}.`);
+  if (options.go !== undefined) {
+    if (framework !== "vue" && framework !== "react") {
+      throw new Error(`The experimental Go Store provider supports Vue and React, not ${framework}.`);
+    }
+    const go = createGoPlugin(options.go, framework, options.workspace?.root);
+    return options.rust === undefined ? go : [createRustPlugin(options), go];
+  }
+  return createRustPlugin(options);
+}
+
+function createRustPlugin({
   framework = "vue",
   rust = {},
   toolchain: toolchainOptions = {},

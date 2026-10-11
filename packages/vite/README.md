@@ -52,3 +52,23 @@ Use `npx vooya clean` to remove generated state.
 
 Format components with `npx voo-format src` or check them with
 `npx voo-format --check src`.
+
+## Experimental Go Stores (unreleased)
+
+The current source branch also accepts Go through the same entry:
+
+```js
+vooya({
+  framework: "vue", // or "react"
+  go: { moduleRoot: "model", contractPath: "store.json" },
+  // rust: { sourceRoot: "src/rust" }, // enable both languages when needed
+  workspace: { root: ".vooya" },
+});
+```
+
+With only `go`, no Rust toolchain is selected or invoked. Configuring both
+`rust` and `go` builds both providers with the shared framework and workspace.
+With neither, the existing Rust default is preserved. Go outputs live under
+`.vooya/go/<StoreName>` unless `go.outputDir` overrides the location.
+Go currently supports Vue/React Stores only; Go Components are not implemented.
+See the [Go Store guide](../provider-go/README.md) for the SDK and contract.

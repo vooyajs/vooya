@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
  */
 export const registryPackages = ["compiler", "core", "build-core", "vite", "vue", "react"];
 
-// Keep legacy registry roots: the provider is discovered from published dependency
+// Keep legacy registry roots: providers are discovered from published dependency
 // edges, so historical releases do not require an unpublished package.
-export const candidatePackages = [...registryPackages, "provider-rust"];
+export const candidatePackages = [...registryPackages, "provider-rust", "provider-go"];
 
 /** @param {Snapshot} snapshot @param {string} framework */
 export function consumerPackages(snapshot, framework) {

@@ -101,8 +101,23 @@ jobs:
         with:
           go-version: '1.25.7'
           cache: false
+      # Packing the unified Vite dependency graph also prepares the Rust runtime.
+      # The Go-only consumer build itself must never invoke Cargo.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-0.2.115-${{ runner.os }}
+      - name: Install wasm-bindgen CLI
+        run: |
+          if ! wasm-bindgen --version 2>/dev/null | grep -Fx 'wasm-bindgen 0.2.115'; then
+            cargo install wasm-bindgen-cli --version 0.2.115 --locked --force
+          fi
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:provider-go
       - run: npm run test:go-store
       - run: npm run test:go-packed
+      - run: npm run test:go-mixed

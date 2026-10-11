@@ -96,8 +96,9 @@
     "typecheck:test-helpers": "tsc -p tests/tsconfig.helpers.json",
     "build:experimental": "npm run build --workspace @vooya/octane",
     "test:provider-go": "npm test --workspace @vooya/provider-go",
-    "test:go-store": "npm run build --workspace @vooya/provider-go && npm run build --workspace @vooya/vue && npm run build --workspace @vooya/react && node tests/go-store-source.mjs",
-    "test:go-packed": "npm run build --workspace @vooya/provider-go && npm run build --workspace @vooya/vue && node tests/go-store-packed.mjs"
+    "test:go-store": "npm run build --workspace @vooya/vite && npm run build --workspace @vooya/vue && npm run build --workspace @vooya/react && node tests/go-store-source.mjs",
+    "test:go-packed": "npm run build --workspace @vooya/vite && npm run build --workspace @vooya/vue && npm run build:core && node tests/go-store-packed.mjs",
+    "test:go-mixed": "npm run build --workspace @vooya/vite && npm run build --workspace @vooya/vue && node tests/go-store-mixed.mjs"
   },
   "devDependencies": {
     "@changesets/apply-release-plan": "8.1.1",
