@@ -19,5 +19,9 @@ test("declarations reflect async actions and adapter readiness", () => {
   const contract = parseGoStoreContract(input);
   assert.match(generateGoDeclaration(contract, "vue"), /Ref<CounterSnapshot \| undefined>/);
   assert.match(generateGoDeclaration(contract, "react"), /Promise<void> \| undefined/);
+  assert.match(generateGoDeclaration(contract, "solid"), /Accessor<CounterSnapshot \| undefined>/);
+  assert.match(generateGoDeclaration(contract, "solid"), /Promise<void> \| undefined/);
+  assert.match(generateGoDeclaration(contract, "svelte"), /Readable<CounterSnapshot \| undefined>/);
+  assert.doesNotMatch(generateGoDeclaration(contract, "svelte"), /Promise<void> \| undefined/);
   assert.match(generateGoDeclaration(contract, "vue"), /"add"\(arg0: number\): Promise<void>/);
 });

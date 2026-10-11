@@ -14,9 +14,9 @@ test("the common entry selects only requested providers and preserves Rust defau
   assert.deepEqual(vooya({ rust: {}, go }).map((plugin) => plugin.name), ["vooya", "vooya-go"]);
 });
 test("Go rejects unsupported host adapters before starting a build", () => {
-  for (const framework of ["solid", "svelte", "octane"]) {
-    assert.throws(() => vooya({ framework, go }), /Go Store provider supports Vue and React/);
-    assert.throws(() => vooya({ framework, rust: {}, go }), /Go Store provider supports Vue and React/);
+  for (const framework of ["octane"]) {
+    assert.throws(() => vooya({ framework, go }), /Go Store provider supports Vue, React, Solid and Svelte/);
+    assert.throws(() => vooya({ framework, rust: {}, go }), /Go Store provider supports Vue, React, Solid and Svelte/);
   }
 });
 

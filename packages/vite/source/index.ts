@@ -66,8 +66,8 @@ export function vooya(options: VooyaPluginOptions = {}): Plugin | Plugin[] {
   const framework = options.framework ?? "vue";
   if (!isSupportedFramework(framework)) throw new Error(`Unknown Vooya framework ${framework}.`);
   if (options.go !== undefined) {
-    if (framework !== "vue" && framework !== "react") {
-      throw new Error(`The experimental Go Store provider supports Vue and React, not ${framework}.`);
+    if (framework === "octane") {
+      throw new Error(`The experimental Go Store provider supports Vue, React, Solid and Svelte, not ${framework}.`);
     }
     const go = createGoPlugin(options.go, framework, options.workspace?.root);
     return options.rust === undefined ? go : [createRustPlugin(options), go];

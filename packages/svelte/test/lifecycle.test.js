@@ -68,18 +68,25 @@ test("Svelte routes synchronous and asynchronous loader and factory failures to 
         }
       }
     }
-    for (const fails of [false, true]) {
-      const errors = [];
-      let mounts = 0;
-      let settle;
-      const stop = run(document.body, "component", () => new Promise((resolve, reject) => {
-        settle = () => fails ? reject(new Error("late failure")) : resolve({ mount() { mounts++; return { dispose() {} }; } });
-      }), (error) => errors.push(error));
-      await stop();
-      settle();
-      await new Promise((resolve) => setImmediate(resolve));
-      assert.equal(mounts, 0);
-      assert.deepEqual(errors, []);
+    for (const kind of ["store", "component"]) {
+      for (const fails of [false, true]) {
+        const errors = [];
+        let mounts = 0;
+        let disposals = 0;
+        let settle;
+        const stop = run(document.body, kind, () => new Promise((resolve, reject) => {
+          const value = kind === "store"
+            ? { getSnapshot() { throw new Error("late Store must not attach"); }, subscribe() { throw new Error("late subscription"); }, dispose() { disposals++; } }
+            : { mount() { mounts++; return { dispose() {} }; } };
+          settle = () => fails ? reject(new Error("late failure")) : resolve(value);
+        }), (error) => errors.push(error));
+        await stop();
+        settle();
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(mounts, 0);
+        assert.equal(disposals, kind === "store" && !fails ? 1 : 0);
+        assert.deepEqual(errors, []);
+      }
     }
   } finally {
     dom.window.close();

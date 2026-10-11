@@ -90,7 +90,7 @@ jobs:
     if: ${{ inputs.managed_source != 'registry' }}
     name: Experimental Go Store
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -121,3 +121,4 @@ jobs:
       - run: npm run test:go-store
       - run: npm run test:go-packed
       - run: npm run test:go-mixed
+      - run: npm run test:go-ssr

@@ -5,6 +5,11 @@ These setup notes cover additional frameworks and bundlers. They require the sam
 [local Rust tools](./getting-started.md#prerequisites); the
 [compatibility matrix](../project/compatibility.md) records the acceptance boundary.
 
+The unreleased [Go Store provider](./go-store.md) also uses the existing Vue,
+React, Solid and Svelte adapters through `vooya({ framework, go })`. Its guide
+records the separate Go type, browser, packed-consumer and SSR evidence; the
+Rust examples below do not imply Go Component support.
+
 ## Solid
 
 Experimental: Solid `>=1.9 <2`. Published beta evidence covers Vite 7;

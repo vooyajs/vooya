@@ -3,7 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { access, copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { promisify } from "node:util";
-import { generateGoDeclaration, isRecord, parseGoStoreContract, type GoStoreContract } from "./contract.js";
+import { generateGoDeclaration, isRecord, parseGoStoreContract, type GoStoreContract, type GoFramework } from "./contract.js";
+import { GO_BUILD_ENV, resolveGoToolchain } from "./toolchain.js";
 
 const execute = promisify(execFile);
 export interface GoBuildOptions {
@@ -11,7 +12,7 @@ export interface GoBuildOptions {
   /** Directory containing the authored main package and go.mod. */
   moduleRoot: string;
   contractPath: string;
-  framework?: "vue" | "react";
+  framework?: GoFramework;
   outputDir?: string;
   goPath?: string;
   buildMode?: "development" | "production";
@@ -47,7 +48,7 @@ async function command(path: string, args: string[], cwd: string, signal?: Abort
   try {
     const { stdout } = await execute(path, args, {
       cwd, encoding: "utf8", maxBuffer: 32 * 1024 * 1024, timeout: 120_000, signal,
-      env: { ...process.env, GOOS: "js", GOARCH: "wasm", CGO_ENABLED: "0", GOTOOLCHAIN: "local" },
+      env: { ...process.env, ...GO_BUILD_ENV },
     });
     return stdout;
   } catch (cause) {
@@ -69,18 +70,11 @@ export async function buildGoStore(options: GoBuildOptions): Promise<GoBuildArti
   const contractPath = resolve(applicationRoot, options.contractPath);
   const contract = parseGoStoreContract(JSON.parse(await readFile(contractPath, "utf8")) as unknown);
   const framework = options.framework ?? "vue";
-  if (framework !== "vue" && framework !== "react") throw new Error("Go Stores currently support Vue and React only.");
+  if (!["vue", "react", "solid", "svelte"].includes(framework)) throw new Error(`Unsupported Go Store framework: ${framework}.`);
   const goPath = options.goPath ?? "go";
-  const environment: unknown = JSON.parse(await command(goPath, ["env", "-json", "GOROOT", "GOVERSION", "GOWORK"], moduleRoot, options.signal));
-  if (!isRecord(environment) || typeof environment.GOROOT !== "string" || typeof environment.GOVERSION !== "string") {
-    throw new Error("Go returned an invalid toolchain environment.");
-  }
-  const version = /^go1\.(\d+)/.exec(environment.GOVERSION);
-  if (!version || Number(version[1]) < 23) throw new Error("The experimental Go provider requires standard Go 1.23 or newer.");
-  const goRoot = environment.GOROOT;
-  let supportScript = resolve(goRoot, "lib/wasm/wasm_exec.js");
-  try { await access(supportScript); } catch { supportScript = resolve(goRoot, "misc/wasm/wasm_exec.js"); }
-  await access(supportScript);
+  const toolchain = await resolveGoToolchain({ cwd: moduleRoot, goPath, signal: options.signal });
+  const goRoot = toolchain.root;
+  const supportScript = toolchain.supportScript;
   const files = new Set([contractPath, resolve(moduleRoot, "go.mod"), supportScript]);
   const directories = new Set([moduleRoot]);
   const packages = await command(goPath, ["list", "-deps", "-json=Dir,GoFiles,IgnoredGoFiles,EmbedFiles,Module", "."], moduleRoot, options.signal);
@@ -98,11 +92,11 @@ export async function buildGoStore(options: GoBuildOptions): Promise<GoBuildArti
   for (const path of [resolve(moduleRoot, "go.sum"), resolve(moduleRoot, "go.work"), resolve(moduleRoot, "go.work.sum")]) {
     try { await access(path); files.add(path); } catch { /* Optional Go manifests. */ }
   }
-  if (typeof environment.GOWORK === "string" && environment.GOWORK && environment.GOWORK !== "off") {
-    files.add(environment.GOWORK);
-    try { await access(`${environment.GOWORK}.sum`); files.add(`${environment.GOWORK}.sum`); } catch { /* Optional workspace checksums. */ }
+  if (toolchain.workspace) {
+    files.add(toolchain.workspace);
+    try { await access(`${toolchain.workspace}.sum`); files.add(`${toolchain.workspace}.sum`); } catch { /* Optional workspace checksums. */ }
   }
-  const hash = createHash("sha256").update(JSON.stringify({ contract, version: environment.GOVERSION, goPath, framework, mode: options.buildMode ?? "development", flags: process.env.GOFLAGS ?? "" }));
+  const hash = createHash("sha256").update(JSON.stringify({ contract, version: toolchain.version, goPath, framework, mode: options.buildMode ?? "development", flags: process.env.GOFLAGS ?? "" }));
   for (const file of [...files].sort()) hash.update(file).update(await readFile(file));
   const output = resolve(applicationRoot, options.outputDir ?? `.vooya/go/${contract.name}`);
   if (isInside(moduleRoot, output) || [...files].some((file) => isInside(file, output))) {
@@ -125,7 +119,7 @@ export async function buildGoStore(options: GoBuildOptions): Promise<GoBuildArti
       schemaVersion: 1, provider: "standard-go", contract,
       runtimeEntry: resolve(output, "worker.js"),
       assets: { wasm: resolve(output, "program.wasm"), supportScript: resolve(output, "wasm-exec.js"), declaration: resolve(output, "store.d.ts") },
-      toolchain: { path: goPath, version: environment.GOVERSION, root: goRoot },
+      toolchain: { path: goPath, version: toolchain.version, root: goRoot },
       watchedFiles: [...files].sort(), watchedDirectories: [...directories].sort(), fingerprint: hash.digest("hex"),
       buildMode: options.buildMode ?? "development", requirements: { worker: true, trustedCode: true },
     };

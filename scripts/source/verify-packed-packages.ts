@@ -85,6 +85,8 @@ try {
         "dist/index.d.ts",
         "dist/go-provider.js",
         "dist/go-provider.d.ts",
+        "dist/go-doctor.js",
+        "dist/go-doctor.d.ts",
         "dist/build-core.d.ts",
         "dist/voo-format.d.ts",
         "dist/runtime.d.ts",
@@ -198,6 +200,8 @@ void parseVooComponent;
 void vooya;
 void vooya({ framework: "svelte" });
 void vooya({ framework: "react", go: { moduleRoot: "model", contractPath: "store.json" } });
+void vooya({ framework: "solid", go: { moduleRoot: "model", contractPath: "store.json" } });
+void vooya({ framework: "svelte", go: { moduleRoot: "model", contractPath: "store.json" } });
 void vooya({ framework: "vue", rust: {}, go: { moduleRoot: "model", contractPath: "store.json" }, workspace: { root: ".generated" } });
 // @ts-expect-error framework is shared, not configured per provider.
 void vooya({ go: { moduleRoot: "model", contractPath: "store.json", framework: "react" } });

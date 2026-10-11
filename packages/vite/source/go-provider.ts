@@ -3,12 +3,12 @@ import { lstat, readFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 import { normalizePath, type Plugin, type ResolvedConfig, type ViteDevServer } from "vite";
 import { buildGoStore, isInside, type GoBuildArtifact, type GoBuildOptions } from "@vooya/provider-go";
-import { parseGoStoreContract, type GoStoreContract } from "@vooya/provider-go";
+import { parseGoStoreContract, type GoStoreContract, type GoFramework } from "@vooya/provider-go";
 
 export type VooyaGoOptions = Omit<GoBuildOptions, "applicationRoot" | "buildMode" | "signal" | "framework">;
 
 /** Internal provider plugin, composed by the public vooya() entry. */
-export function createGoPlugin(options: VooyaGoOptions, framework: "vue" | "react", workspaceRoot?: string): Plugin {
+export function createGoPlugin(options: VooyaGoOptions, framework: GoFramework, workspaceRoot?: string): Plugin {
   let config: ResolvedConfig;
   let server: ViteDevServer | undefined;
   let contract: GoStoreContract;
@@ -119,7 +119,7 @@ async function assertGoOutputDirectory(output: string, goRoot: string): Promise<
   }
 }
 
-export function renderGoModule(artifact: GoBuildArtifact, framework: "vue" | "react"): string {
+export function renderGoModule(artifact: GoBuildArtifact, framework: GoFramework): string {
   const { contract } = artifact;
   const actions = Object.keys(contract.actions).map((name) =>
     `${JSON.stringify(name)}: (...args) => store.dispatch(${JSON.stringify(name)}, args)`).join(",\n");

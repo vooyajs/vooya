@@ -17,7 +17,9 @@ import { createBuildScheduler } from "../../dist/build-scheduler.js";
 const plugin: Plugin = vooya({ framework: "vue", toolchain: { mode: "system" } });
 const goPlugin: Plugin = vooya({ framework: "react", go: { moduleRoot: "model", contractPath: "store.json" } });
 const mixedPlugins: Plugin[] = vooya({ framework: "vue", rust: {}, go: { moduleRoot: "model", contractPath: "store.json" } });
-defineConfig({ plugins: [plugin, goPlugin, mixedPlugins] });
+const solidPlugin: Plugin = vooya({ framework: "solid", go: { moduleRoot: "model", contractPath: "store.json" } });
+const sveltePlugin: Plugin = vooya({ framework: "svelte", go: { moduleRoot: "model", contractPath: "store.json" } });
+defineConfig({ plugins: [plugin, goPlugin, mixedPlugins, solidPlugin, sveltePlugin] });
 // @ts-expect-error framework belongs to the common plugin configuration
 vooya({ go: { moduleRoot: "model", contractPath: "store.json", framework: "react" } });
 // @ts-expect-error the Go boundary contract is required

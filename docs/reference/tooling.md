@@ -22,7 +22,7 @@ The unreleased [Go Store experiment](../guide/go-store.md) uses this same entry:
 Go-only configuration skips Rust compilation. Include a `rust` object to enable
 both providers; omitting both preserves the Rust default. `framework` and
 `workspace.root` are shared, while compiler-specific settings live under each
-language. Go supports Vue/React Stores only; Go Components are not implemented.
+language. Go supports Vue/React/Solid/Svelte Stores only; Go Components are not implemented.
 
 The plugin requires Vite `>=7 <9`. Vite+ is tested as a separate
 toolchain because it aliases `vite` to `@voidzero-dev/vite-plus-core`; it still
@@ -99,6 +99,20 @@ the application root; inherited Cargo paths resolve from their manifest (or
 workspace manifest) directory.
 
 ## Doctor
+
+The unreleased Go provider shares this CLI entry:
+
+```sh
+npx vooya doctor --provider go --json
+npx vooya doctor --provider go --go-path /path/to/go
+```
+
+Go diagnostics check the same local compiler version and matching runtime
+support script as Go builds, without invoking Rust tools. This checks the
+installation, not application compilation. The CLI does not load Vite config;
+pass `--go-path` and `--workspace-root` explicitly to match custom settings.
+`--cargo-path` and `--toolchain` apply only to Rust. Omitting `--provider` keeps
+the existing Rust behavior described below.
 
 `vooya doctor` resolves and diagnoses the same coherent Rust/WASM toolchain used
 by the Vite process:

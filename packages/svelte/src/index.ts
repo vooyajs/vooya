@@ -1,4 +1,4 @@
-import { onDestroy, type Component } from "svelte";
+import { onDestroy, onMount, type Component } from "svelte";
 import { readable, type Readable } from "svelte/store";
 import VooyaHost from "./VooyaHost.svelte";
 
@@ -121,7 +121,7 @@ export function defineVooyaStore<TStore extends VooyaStore<unknown>>(
   };
 }
 
-/** Connect an instance-scoped Rust store to the current Svelte component. */
+/** Connect an instance-scoped store to the current Svelte component. */
 export function useVooyaStore<TProps, TStore extends VooyaStore<unknown>>(
   factory: (props: TProps, options?: VooyaStoreOptions) => TStore | Promise<TStore>,
   props: TProps,
@@ -155,28 +155,30 @@ export function useVooyaStore<
     };
   });
 
-  let pending: TStore | Promise<TStore>;
-  try {
-    pending = factory(props, options);
-  } catch (cause) {
-    pending = Promise.reject(cause);
-  }
-  Promise.resolve(pending).then(
-    (resolved) => {
-      createdStore = resolved;
-      if (!active) {
-        resolved.dispose();
-        return;
-      }
-      store = resolved;
-      publish(resolved.getSnapshot());
-      const stop = resolved.subscribe(() => publish(resolved.getSnapshot()));
-      unsubscribe = typeof stop === "function" ? stop : undefined;
-    },
-    (cause) => {
-      if (active) options.onError?.(cause);
-    },
-  );
+  onMount(() => {
+    let pending: TStore | Promise<TStore>;
+    try {
+      pending = factory(props, options);
+    } catch (cause) {
+      pending = Promise.reject(cause);
+    }
+    Promise.resolve(pending).then(
+      (resolved) => {
+        createdStore = resolved;
+        if (!active) {
+          resolved.dispose();
+          return;
+        }
+        store = resolved;
+        publish(resolved.getSnapshot());
+        const stop = resolved.subscribe(() => publish(resolved.getSnapshot()));
+        unsubscribe = typeof stop === "function" ? stop : undefined;
+      },
+      (cause) => {
+        if (active) options.onError?.(cause);
+      },
+    );
+  });
 
   onDestroy(() => {
     active = false;

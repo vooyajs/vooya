@@ -210,8 +210,8 @@ export function defineVooyaStore<TStore extends VooyaStore<unknown>>(
 }
 
 /**
- * Connect an instance-scoped Rust store to the current Solid owner. Store
- * notifications update a signal and owner disposal releases the Rust handle.
+ * Connect an instance-scoped store to the current Solid owner. Store
+ * notifications update a signal and owner disposal releases the store.
  */
 export function useVooyaStore<TProps, TStore extends VooyaStore<unknown>>(
   factory: (props: TProps, options?: VooyaStoreOptions) => TStore | Promise<TStore>,
@@ -239,29 +239,31 @@ export function useVooyaStore<
   let createdStore: TStore | undefined;
   let unsubscribe: (() => void) | undefined;
 
-  let pending: TStore | Promise<TStore>;
-  try {
-    pending = factory(props, options);
-  } catch (cause) {
-    pending = Promise.reject(cause);
-  }
-  Promise.resolve(pending).then(
-    (resolved) => {
-      createdStore = resolved;
-      if (!active) {
-        resolved.dispose();
-        return;
-      }
-      store = resolved;
-      const publish = () => setState(() => resolved.getSnapshot());
-      publish();
-      const cleanup = resolved.subscribe(publish);
-      unsubscribe = typeof cleanup === "function" ? cleanup : undefined;
-    },
-    (cause) => {
-      if (active) options.onError?.(cause);
-    },
-  );
+  onMount(() => {
+    let pending: TStore | Promise<TStore>;
+    try {
+      pending = factory(props, options);
+    } catch (cause) {
+      pending = Promise.reject(cause);
+    }
+    Promise.resolve(pending).then(
+      (resolved) => {
+        createdStore = resolved;
+        if (!active) {
+          resolved.dispose();
+          return;
+        }
+        store = resolved;
+        const publish = () => setState(() => resolved.getSnapshot());
+        publish();
+        const cleanup = resolved.subscribe(publish);
+        unsubscribe = typeof cleanup === "function" ? cleanup : undefined;
+      },
+      (cause) => {
+        if (active) options.onError?.(cause);
+      },
+    );
+  });
 
   onCleanup(() => {
     active = false;

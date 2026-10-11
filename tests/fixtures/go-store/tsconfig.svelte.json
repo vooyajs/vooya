@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "verbatimModuleSyntax": true
+  },
+  "include": [
+    "main-svelte.ts",
+    "App-svelte.*",
+    "conformance.ts",
+    ".vooya/go/svelte/store.d.ts",
+    "contracts-svelte.ts",
+    "Store-svelte.svelte"
+  ]
+}

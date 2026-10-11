@@ -25,7 +25,7 @@
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --external solid-js --tsconfig tsconfig.json --clean",
-    "test": "npm run build && node --test test/*.test.js"
+    "test": "npm run build && node --conditions=browser --test test/*.test.js"
   },
   "peerDependencies": {
     "solid-js": ">=1.9 <2"

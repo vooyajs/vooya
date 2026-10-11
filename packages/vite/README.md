@@ -59,7 +59,7 @@ The current source branch also accepts Go through the same entry:
 
 ```js
 vooya({
-  framework: "vue", // or "react"
+  framework: "vue", // or "react", "solid", "svelte"
   go: { moduleRoot: "model", contractPath: "store.json" },
   // rust: { sourceRoot: "src/rust" }, // enable both languages when needed
   workspace: { root: ".vooya" },
@@ -73,5 +73,8 @@ With neither, the existing Rust default is preserved. Go outputs live under
 dedicated subdirectory of `<workspace.root>/go/` without symbolic links in that
 Go output tree. Use `workspace.root` to relocate generated state; `vooya clean
 --workspace-root <path>` removes both Go and Rust artifacts from that workspace.
-Go currently supports Vue/React Stores only; Go Components are not implemented.
+Go currently supports Vue/React/Solid/Svelte Stores only; Go Components are not implemented.
 See the [Go Store guide](../provider-go/README.md) for the SDK and contract.
+
+Use `vooya doctor --provider go [--go-path <path>]` for the Go compiler and its
+matching browser runtime. The default `vooya doctor` continues to inspect Rust.
