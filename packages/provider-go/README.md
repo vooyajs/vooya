@@ -10,7 +10,8 @@ It does not establish a shared language-provider ABI or direct Rust-to-Go FFI.
 ## Run the example from this checkout
 
 Requirements: Node.js 22, standard Go 1.23 or newer on PATH, and Chromium for
-the browser tests. Go 1.25.7 and Vite 7.3.6 are the tested compiler/bundler pair. No Cargo, wasm-bindgen,
+the browser tests. Go 1.25.7 is the tested compiler. Source dev/build uses Vite 7.3.6;
+packed Vue production consumers also cover Vite 8.2.1. No Cargo, wasm-bindgen,
 TinyGo, managed compiler download, or Go installation through the preset is
 required for this path.
 
@@ -160,5 +161,6 @@ npm run test:go-packed    # clean consumer of npm-packed provider and SDK
 The browser fixtures cover `math/big`, Unicode, notifications, stable
 snapshots, independent instances, model errors, strict numeric inputs, loading
 cancellation, cooperative runtime exit, unmount/remount, compile-error artifact
-retention, local dependency invalidation, panic cleanup, and development recovery. The experimental integration workflow
-runs the Go path separately from Rust release acceptance.
+retention, local dependency invalidation, panic cleanup, and development recovery. The packed Vue suite covers Vite 7.3.6 and Vite 8.2.1 production builds.
+The experimental integration workflow runs the Go path separately from Rust
+release acceptance.

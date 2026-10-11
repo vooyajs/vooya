@@ -28,14 +28,17 @@ try {
   const goMod = await readFile(resolve(directory, "model/go.mod"), "utf8");
   await writeFile(resolve(directory, "model/go.mod"), goMod.replace("../../../../packages/provider-go/go", "../node_modules/@vooya/provider-go/go"));
   for (const file of ["store.json", "vue.html", "main-vue.ts", "conformance.ts", "vite.config.mjs"]) await cp(resolve(root, "tests/fixtures/go-store", file), resolve(directory, file));
-  run(process.execPath, [resolve(directory, "node_modules/vite/bin/vite.js"), "build", "--config", "vite.config.mjs"]);
-  const server = await preview({ configFile: resolve(directory, "vite.config.mjs"), preview: { host: "127.0.0.1", port: 0 } });
-  const browser = await chromium.launch({ headless: true });
-  try {
-    const page = await browser.newPage();
-    await page.goto(`${server.resolvedUrls.local[0]}vue.html`);
-    await page.locator("#value").filter({ hasText: /^0$/ }).waitFor();
-    assert.deepEqual(await page.evaluate(() => window.runGoConformance()), { passed: true });
-    console.log("Packed Go provider: clean npm consumer, bundled SDK, production assets and browser conformance passed");
-  } finally { await browser.close(); await new Promise((resolve) => server.httpServer.close(resolve)); }
+  for (const viteVersion of [dependencies.vite, "8.2.1"]) {
+    if (viteVersion !== dependencies.vite) run(npm, ["install", `vite@${viteVersion}`, "--ignore-scripts", "--no-audit", "--no-fund"]);
+    run(process.execPath, [resolve(directory, "node_modules/vite/bin/vite.js"), "build", "--config", "vite.config.mjs"]);
+    const server = await preview({ configFile: resolve(directory, "vite.config.mjs"), preview: { host: "127.0.0.1", port: 0 } });
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.goto(`${server.resolvedUrls.local[0]}vue.html`);
+      await page.locator("#value").filter({ hasText: /^0$/ }).waitFor();
+      assert.deepEqual(await page.evaluate(() => window.runGoConformance()), { passed: true });
+      console.log(`Packed Go provider on Vite ${viteVersion}: clean npm consumer, bundled SDK, production assets and browser conformance passed`);
+    } finally { await browser.close(); await new Promise((resolve) => server.httpServer.close(resolve)); }
+  }
 } finally { await rm(directory, { force: true, recursive: true }); }

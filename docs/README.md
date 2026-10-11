@@ -69,6 +69,8 @@ semantics instead of browser WebAssembly.
   authoring decision, and remaining contract gate.
 - [Lab self-hosting program](rfcs/0011-lab-self-hosting-program.md): the
   ongoing evidence loop between Vooya Lab and the owning product layers.
+- [Go Store experiment](guide/go-store.md): unreleased standard Go provider,
+  included SDK, Vue/React fixtures and lifecycle validation.
 - [Language provider research](project/language-provider-research.md): the
   post-beta artifact/provider seam; it does not expand Rust-only beta support.
 - [Scatter-plot demo](guide/scatter-plot.md): a repeatable browser check for a

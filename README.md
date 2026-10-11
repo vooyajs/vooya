@@ -470,6 +470,7 @@ The consumer requirements in the quick start remain unchanged.
 | Package | Purpose |
 | --- | --- |
 | [`@vooya/compiler`](packages/compiler) | Pure `.voo` parser, IR, code generation, formatting, and scoped styles |
+| [`@vooya/provider-go`](packages/provider-go) | Unreleased experimental standard Go Store provider for Vue/React; see the [guide](docs/guide/go-store.md) |
 | [`@vooya/core`](packages/core) | Rust component runtime source and ownership primitives |
 | [`@vooya/build-core`](packages/build-core) | Bundler-neutral Cargo, wasm-bindgen, asset, declaration, watch, and diagnostic pipeline |
 | [`@vooya/vite`](packages/vite) | Vite integration, Rust/WASM build orchestration, diagnostics, and CLI |

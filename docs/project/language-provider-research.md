@@ -135,7 +135,7 @@ support script. Go and TinyGo should not be treated as interchangeable compiler
 switches without separate lifecycle and library-compatibility evidence.
 
 An isolated implementation now lives in `@vooya/provider-go`. See its
-[experimental guide](../../packages/provider-go/README.md) and the executable
+[experimental guide](../guide/go-store.md) and the executable
 `test:go-store` / `test:go-packed` fixtures. It uses a Go-specific sidecar and
 Vite entry point, reuses the existing Vue/React Store adapters, and does not
 implement the proposed neutral provider protocol. Keep the existing
