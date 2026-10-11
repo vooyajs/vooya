@@ -158,6 +158,7 @@ Vite, Rspack, and Webpack use one application-local `.vooya/` workspace:
 ├── wasm/         # wasm-bindgen JavaScript and WASM output
 ├── types/        # source-relative *.d.rs.ts declarations
 ├── cache/        # bundler-facing generated modules and fingerprints
+├── go/           # experimental Go Store WASM, workers, runtime and declarations
 └── metadata.json # workspace schema, ABI, and toolchain fingerprint
 ```
 
@@ -174,6 +175,11 @@ An advanced integration may set `workspace.root` in `vooya()` or
 bundler assets still belong to the bundler output directory, not `.vooya/`.
 TypeScript projects using an override must point `rootDirs` at that workspace's
 `types` directory instead of `.vooya/types`.
+
+The unreleased Go provider keeps each Store in `<workspace.root>/go/<StoreName>`.
+A Vite `go.outputDir` override must select a dedicated subdirectory of that
+`go/` tree, without symbolic links inside it. `vooya clean` removes this tree
+alongside Rust output and preserves unknown files at the workspace root.
 
 TypeScript resolves Rust-file declarations from the mirrored generated tree with
 `allowArbitraryExtensions: true` and `rootDirs: [".", ".vooya/types"]`. Vooya

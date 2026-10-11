@@ -166,3 +166,18 @@ test("resolves sourceRoot dot schema groups with normalized paths", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("Rust metadata migration preserves Go output while explicit clean removes it", () => {
+  const root = mkdtempSync(resolve(tmpdir(), "vooya-mixed-workspace-"));
+  try {
+    const paths = resolveVooyaWorkspace(root, ".generated");
+    const goFile = resolve(paths.root, "go/Counter/program.wasm");
+    mkdirSync(resolve(goFile, ".."), { recursive: true });
+    writeFileSync(goFile, "Go output");
+    writeFileSync(paths.metadata, '{"product":"vooya","schemaVersion":0}');
+    ensureVooyaWorkspace(paths);
+    assert.equal(readFileSync(goFile, "utf8"), "Go output");
+    cleanVooyaWorkspace(root, ".generated");
+    assert.equal(existsSync(paths.root), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

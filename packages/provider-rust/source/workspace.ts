@@ -127,6 +127,9 @@ export function cleanVooyaWorkspace(
 ): VooyaWorkspacePaths {
   const paths = resolveVooyaWorkspace(applicationRoot, workspaceRoot);
   removeGeneratedEntries(paths);
+  // Explicit workspace cleanup covers all providers. Rust metadata migrations
+  // above only invalidate Rust output and must not remove a Go build in flight.
+  rmSync(resolve(paths.root, "go"), { force: true, recursive: true });
   if (existsSync(paths.root) && readdirSync(paths.root).length === 0) {
     rmdirSync(paths.root);
   }

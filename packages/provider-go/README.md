@@ -92,7 +92,11 @@ export default {
 built; adding `rust: { sourceRoot: "src/rust" }` enables Rust alongside Go.
 Calling `vooya()` without either language option keeps the existing Rust default.
 `framework` and `workspace: { root: ".vooya" }` are shared options. Go output
-normally lives in `<workspace.root>/go/<StoreName>`; `go.outputDir` overrides it.
+normally lives in `<workspace.root>/go/<StoreName>`. A Vite `go.outputDir`
+override must remain a dedicated subdirectory of `<workspace.root>/go/`, with
+no symbolic links within that Go output tree. Use `workspace.root` to relocate
+all generated state. `vooya clean` removes Go and Rust artifacts together;
+with a custom workspace, run `vooya clean --workspace-root <path>`.
 Go paths resolve from the Vite application root. `go.goPath` optionally selects
 the Go executable. Language-specific build fields differ: Rust uses Cargo
 options, while Go uses an authored module and a Store contract.
@@ -119,8 +123,10 @@ const { graceful } = await store.closed;
 
 The hook exposes the existing adapter's `state` shape: a readonly Vue ref or
 an optional React snapshot. State is initially undefined. Await actions and
-handle rejections. Pass `onError` to the hook to handle loading errors. Hook
-unmount disposes the Store; `disposeOnUnmount: false` opts out of that cleanup.
+handle rejections. Pass `onError` to the hook to handle loading errors. Generated
+hooks own their Store and always dispose it on unmount; they do not support
+opting out with `disposeOnUnmount: false`. For a manually managed instance,
+use `createStatisticsStore()` directly and call `dispose()` when finished.
 
 ## Runtime and build behavior
 

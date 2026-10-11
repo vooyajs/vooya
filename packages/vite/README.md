@@ -69,6 +69,9 @@ vooya({
 With only `go`, no Rust toolchain is selected or invoked. Configuring both
 `rust` and `go` builds both providers with the shared framework and workspace.
 With neither, the existing Rust default is preserved. Go outputs live under
-`.vooya/go/<StoreName>` unless `go.outputDir` overrides the location.
+`<workspace.root>/go/<StoreName>`. A `go.outputDir` override must stay in a
+dedicated subdirectory of `<workspace.root>/go/` without symbolic links in that
+Go output tree. Use `workspace.root` to relocate generated state; `vooya clean
+--workspace-root <path>` removes both Go and Rust artifacts from that workspace.
 Go currently supports Vue/React Stores only; Go Components are not implemented.
 See the [Go Store guide](../provider-go/README.md) for the SDK and contract.

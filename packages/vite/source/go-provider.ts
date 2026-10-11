@@ -1,6 +1,6 @@
 import { resolveVooyaWorkspace } from "@vooya/build-core";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { lstat, readFile } from "node:fs/promises";
+import { dirname, relative, resolve } from "node:path";
 import { normalizePath, type Plugin, type ResolvedConfig, type ViteDevServer } from "vite";
 import { buildGoStore, isInside, type GoBuildArtifact, type GoBuildOptions } from "@vooya/provider-go";
 import { parseGoStoreContract, type GoStoreContract } from "@vooya/provider-go";
@@ -19,9 +19,11 @@ export function createGoPlugin(options: VooyaGoOptions, framework: "vue" | "reac
   let queue = Promise.resolve();
   const controller = new AbortController();
   let outputDir: string;
+  let goRoot: string;
   const moduleId = () => `virtual:vooya-go/${contract.name}`;
   const compile = async (): Promise<void> => {
     try {
+      await assertGoOutputDirectory(outputDir, goRoot);
       const built = await buildGoStore({ ...options, framework, outputDir, applicationRoot: config.root,
         buildMode: config.command === "build" ? "production" : "development", signal: controller.signal });
       if (built.contract.name !== contract.name) throw new Error("Changing a Go Store name requires restarting Vite.");
@@ -69,9 +71,11 @@ export function createGoPlugin(options: VooyaGoOptions, framework: "vue" | "reac
       config = resolved;
       contract = parseGoStoreContract(JSON.parse(await readFile(resolve(config.root, options.contractPath), "utf8")) as unknown);
       const workspace = resolveVooyaWorkspace(config.root, workspaceRoot);
+      goRoot = resolve(workspace.root, "go");
       outputDir = options.outputDir === undefined
-        ? resolve(workspace.root, "go", contract.name)
+        ? resolve(goRoot, contract.name)
         : resolve(config.root, options.outputDir);
+      await assertGoOutputDirectory(outputDir, goRoot);
     },
     async buildStart() {
       try { await enqueue(); } catch (cause) {
@@ -95,6 +99,24 @@ export function createGoPlugin(options: VooyaGoOptions, framework: "vue" | "reac
     closeBundle: cleanup,
     handleHotUpdate({ file }) { if (relevant(file)) return []; },
   };
+}
+
+async function assertGoOutputDirectory(output: string, goRoot: string): Promise<void> {
+  if (relative(goRoot, output) === "" || !isInside(output, goRoot)) {
+    throw new Error(`go.outputDir must be a dedicated subdirectory of ${goRoot}. Use workspace.root to relocate generated state.`);
+  }
+  // Generated output must not escape into another provider through a symlink.
+  // Check again before rebuilds, since directories can change during dev.
+  for (let path = output; ; path = dirname(path)) {
+    try {
+      if ((await lstat(path)).isSymbolicLink()) {
+        throw new Error(`Go output directories must not contain symbolic links: ${path}.`);
+      }
+    } catch (cause) {
+      if (!(cause instanceof Error && "code" in cause && cause.code === "ENOENT")) throw cause;
+    }
+    if (relative(goRoot, path) === "") break;
+  }
 }
 
 export function renderGoModule(artifact: GoBuildArtifact, framework: "vue" | "react"): string {
