@@ -1,0 +1,164 @@
+# Experimental Go Store provider
+
+`@vooya/provider-go` compiles a standard Go `main` package to browser `js/wasm`
+and exposes it through Vooya's existing Vue and React Store adapters. It is an
+unreleased experiment. Vooya's beta support matrix remains Rust-only.
+
+This is useful for reusing a Go calculation or parsing library in a browser.
+It does not establish a shared language-provider ABI or direct Rust-to-Go FFI.
+
+## Run the example from this checkout
+
+Requirements: Node.js 22, standard Go 1.23 or newer on PATH, and Chromium for
+the browser tests. Go 1.25.7 and Vite 7.3.6 are the tested compiler/bundler pair. No Cargo, wasm-bindgen,
+TinyGo, managed compiler download, or Go installation through the preset is
+required for this path.
+
+```sh
+npm ci --ignore-scripts
+npm run build --workspace @vooya/provider-go
+npm run build --workspace @vooya/vue
+npx vite --config tests/fixtures/go-store/vite.config.mjs
+```
+
+Open `/vue.html`. The Store uses Go's `math/big` to calculate an exact rational
+number. For React, first build `@vooya/react`, set `VOOYA_GO_FRAMEWORK=react`,
+and open `/react.html`.
+
+## Consumer setup
+
+Until the package is released, build and pack `@vooya/provider-go` and the
+chosen Vooya adapter from this checkout. Install the resulting tarballs in the
+consumer alongside Vite and Vue or React. `test:go-packed` exercises this path
+in a clean temporary npm project.
+
+Put the Go main package in `model/`. Its `go.mod` references the SDK shipped
+inside the installed npm package:
+
+```go
+module example.com/my-store
+
+go 1.23
+
+require github.com/vooyajs/vooya/provider-go v0.0.0
+
+replace github.com/vooyajs/vooya/provider-go => ../node_modules/@vooya/provider-go/go
+```
+
+The replacement is relative to `model/go.mod`. Adjust it for your project
+layout. It uses the SDK from the installed provider rather than downloading a
+separately versioned Go module.
+
+Implement `Snapshot() any` and `Dispatch(action string, arguments
+json.RawMessage) error`, then call `vooya.Run(model)` from `main`. See the complete model at
+`tests/fixtures/go-store/model/main.go` and its local `rational` dependency in
+the checkout fixtures. Dispatch
+callbacks must return promptly; blocking a `syscall/js` callback on I/O can
+stall the Go runtime. The initial implementation supports synchronous Go
+models with asynchronous JavaScript action wrappers.
+
+Describe the boundary in `store.json`:
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "Statistics",
+  "snapshot": { "value": "i32", "label": "string" },
+  "actions": { "add": [{ "name": "delta", "type": "i32" }], "reset": [] }
+}
+```
+
+Configure Vite:
+
+```js
+import { vooyaGo } from "@vooya/provider-go/vite";
+
+export default {
+  plugins: [vooyaGo({
+    moduleRoot: "model",
+    contractPath: "store.json",
+    framework: "vue", // or "react"
+  })],
+};
+```
+
+Include `.vooya/go/Statistics/store.d.ts` in the application's TypeScript
+configuration. The declaration is generated when the provider builds. The
+module import is `virtual:vooya-go/Statistics`; it exports
+`createStatisticsStore` and `useStatistics`.
+
+```ts
+import { createStatisticsStore } from "virtual:vooya-go/Statistics";
+
+const store = await createStatisticsStore({ timeoutMs: 15_000 });
+const unsubscribe = store.subscribe(() => console.log(store.getSnapshot()));
+await store.add(2);
+unsubscribe();
+store.dispose();
+const { graceful } = await store.closed;
+```
+
+The hook exposes the existing adapter's `state` shape: a readonly Vue ref or
+an optional React snapshot. State is initially undefined. Await actions and
+handle rejections. Pass `onError` to the hook to handle loading errors. Hook
+unmount disposes the Store; `disposeOnUnmount: false` opts out of that cleanup.
+
+## Runtime and build behavior
+
+- Each instance owns a Worker and a Go runtime. One instance cannot mutate
+  another instance's globals. Many tiny Stores may be expensive.
+- Readiness waits for the Go SDK registration, independently of `Go.run()`
+  completing. Dispose requests SDK cleanup, releases `js.Func` callbacks, and
+  waits for Go to exit before terminating the Worker. `closed.graceful` reports
+  whether this handshake completed; a 500 ms fallback terminates a stuck worker.
+- `signal` on the generated factory cancels loading. Action and loading
+  deadlines terminate the runtime on timeout. There is no rollback guarantee
+  for an action whose runtime is terminated.
+- Flat snapshots and action inputs support `i32`, finite `f64`, `bool`, and
+  `string`. Values are checked in both directions without coercion. Arrays,
+  nested objects, `i64`, return values, and Go-driven background notifications
+  are outside the first contract. Snapshot types must match Go JSON output.
+- Subscribers receive one notification when the snapshot changes after an
+  action. Unchanged snapshots retain object identity. Go action errors reject
+  the action; a panic, malformed snapshot, or transport failure closes the
+  runtime. An action that mutates before returning an error still publishes its
+  resulting valid snapshot.
+- The build copies `wasm_exec.js` from the selected Go installation, alongside
+  the wasm and generated Worker entry. Vite emits those assets together;
+  production loading needs no Go compiler on the user's machine.
+- Go dependencies, embedded files, module/workspace manifests and local
+  replacements are watch inputs. Source changes rebuild and reload the page.
+  Compile errors preserve the last successful artifacts and show a Vite error;
+  a corrected build reloads into fresh instances. This is reload recovery,
+  not state-preserving hot replacement.
+- `buildGoStore` exposes the same Go-specific build without Vite. Its
+  `artifact.json` contains local absolute paths and is build metadata, not a
+  portable precompiled distribution contract. Builds always compile; the
+  fingerprint is informational and is not a persistent cache.
+
+Go libraries must support `GOOS=js GOARCH=wasm`; OS services and cgo-dependent
+libraries may require changes. Browser Workers cannot access the DOM. This
+provider runs trusted application code and does not constitute a sandbox for
+untrusted plugins. CSP must permit same-origin workers and WebAssembly
+compilation. No COOP/COEP or shared-memory threading is required by this
+single-threaded baseline. Offline reload requires the application to cache
+all emitted assets; the provider does not install a service worker.
+
+The current `math/big` fixture compiled with Go 1.25.7 produces approximately
+3.34 MB of wasm (949 KB gzip), before the JS runtime and framework. This is a
+measured fixture cost, not a speedup claim or a prediction for other Go libraries.
+
+## Validation
+
+```sh
+npm run test:provider-go  # contract and host lifecycle tests, no Go required
+npx playwright install chromium
+npm run test:go-store     # real Go builds, Vue/React types, browser and dev recovery
+npm run test:go-packed    # clean consumer of npm-packed provider and SDK
+```
+
+The browser fixtures cover `math/big`, Unicode, notifications, stable
+snapshots, independent instances, model errors, strict numeric inputs, loading
+cancellation, cooperative runtime exit, unmount/remount, compile-error artifact
+retention, local dependency invalidation, panic cleanup, and development recovery. The experimental integration workflow
+runs the Go path separately from Rust release acceptance.

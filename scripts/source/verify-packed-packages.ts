@@ -10,6 +10,7 @@ const expectedPackages = [
   "@vooya/compiler",
   "@vooya/core",
   "@vooya/provider-rust",
+  "@vooya/provider-go",
   "@vooya/build-core",
   "@vooya/vite",
   "@vooya/vue",
@@ -70,6 +71,11 @@ try {
     if (name === "@vooya/build-core" || name === "@vooya/provider-rust") {
       assert(files.has("dist/index.js"), name, "archive is missing build JavaScript");
       assert(files.has("dist/index.d.ts"), name, "archive is missing build types");
+    }
+    if (name === "@vooya/provider-go") {
+      for (const file of ["go/go.mod", "go/store.go", "dist/vite.js", "dist/runtime.js", "dist/worker.js"]) {
+        assert(files.has(file), name, `archive is missing Go provider asset ${file}`);
+      }
     }
     if (name === "@vooya/build-core") {
       assert([...files].filter((file) => file.startsWith("dist/")).every((file) => ["dist/index.js", "dist/index.d.ts"].includes(file)), name, "facade archive must not retain old Rust implementation files");

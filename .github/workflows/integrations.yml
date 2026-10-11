@@ -85,3 +85,24 @@ jobs:
           name: preset-registry-${{ matrix.os }}
           path: preset-registry-evidence
           if-no-files-found: warn
+
+  go-store:
+    if: ${{ inputs.managed_source != 'registry' }}
+    name: Experimental Go Store
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.7'
+          cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:provider-go
+      - run: npm run test:go-store
+      - run: npm run test:go-packed

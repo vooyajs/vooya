@@ -1,8 +1,8 @@
 # Language Provider Research
 
 This record scopes the post-beta research in [Issue #94](https://github.com/vooyajs/vooya/issues/94).
-It is not an implementation of a second authoring language or a change to the
-beta support matrix.
+The Go canary now has an isolated, unreleased implementation; the beta support
+matrix is unchanged.
 
 ## Current Boundary
 
@@ -134,7 +134,11 @@ actually compiles. Compare TinyGo only after this baseline; its
 support script. Go and TinyGo should not be treated as interchangeable compiler
 switches without separate lifecycle and library-compatibility evidence.
 
-This is a proposed experiment, not implemented Go support. Keep the existing
+An isolated implementation now lives in `@vooya/provider-go`. See its
+[experimental guide](../../packages/provider-go/README.md) and the executable
+`test:go-store` / `test:go-packed` fixtures. It uses a Go-specific sidecar and
+Vite entry point, reuses the existing Vue/React Store adapters, and does not
+implement the proposed neutral provider protocol. Keep the existing
 AssemblyScript and Emscripten canaries as alternative tests of the same seam;
 there is no requirement to implement all three before learning from one.
 

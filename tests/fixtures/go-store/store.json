@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "name": "Statistics",
+  "snapshot": { "value": "i32", "label": "string" },
+  "actions": {
+    "add": [{ "name": "delta", "type": "i32" }],
+    "reset": [],
+    "rename": [{ "name": "label", "type": "string" }],
+    "fail": [],
+    "panic": []
+  }
+}
