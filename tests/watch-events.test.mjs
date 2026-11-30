@@ -3,24 +3,27 @@ import test from "node:test";
 
 import { applyWatchEvent, createWatchEventState } from "./helpers/watch-events.mjs";
 
+let sequence = 0;
+const event = (kind) => ({ kind, sequence: ++sequence, bundler: "webpack", timestamp: Date.now() });
+
 test("structured lifecycle events drive pending, counters and the event timeline", () => {
   const state = createWatchEventState();
   assert.equal(state.pending, true);
   assert.equal(state.successes, 0);
 
-  applyWatchEvent(state, { kind: "start" });
+  assert.equal(applyWatchEvent(state, event("start")), true);
   assert.equal(state.pending, true);
   assert.equal(state.starts, 1);
 
-  applyWatchEvent(state, { kind: "success" });
+  assert.equal(applyWatchEvent(state, event("success")), true);
   assert.equal(state.successes, 1);
   assert.equal(state.pending, true);
 
-  applyWatchEvent(state, { kind: "done" });
+  assert.equal(applyWatchEvent(state, event("done")), true);
   assert.equal(state.pending, false);
   assert.equal(state.done, 1);
 
-  assert.deepEqual(state.timeline, ["start", "success", "done"]);
+  assert.deepEqual(state.timeline.map((entry) => entry.kind), ["start", "success", "done"]);
 });
 
 test("unrelated tool output cannot satisfy a structured convergence predicate", () => {
@@ -36,30 +39,48 @@ test("unrelated tool output cannot satisfy a structured convergence predicate", 
 
   // A textual marker must not clear pending state: only a structured done event
   // completes the in-flight compilation.
-  applyWatchEvent(state, { kind: "start" });
+  assert.equal(applyWatchEvent(state, event("start")), true);
   assert.equal(state.pending, true);
-  applyWatchEvent(state, "WATCH_DONE");
+  assert.equal(applyWatchEvent(state, "WATCH_DONE"), false);
   assert.equal(state.pending, true);
-  applyWatchEvent(state, { kind: "done" });
+  assert.equal(applyWatchEvent(state, event("done")), true);
   assert.equal(state.pending, false);
 });
 
-test("rejects unknown event kinds without corrupting the timeline", () => {
+test("rejects unknown event kinds and incomplete events without corrupting the timeline", () => {
   const state = createWatchEventState();
-  applyWatchEvent(state, { kind: "start" });
+  assert.equal(applyWatchEvent(state, event("start")), true);
   assert.equal(applyWatchEvent(state, { kind: "nonsense" }), false);
   assert.equal(applyWatchEvent(state, {}), false);
   assert.equal(applyWatchEvent(state, null), false);
-  assert.deepEqual(state.timeline, ["start"]);
+  // Missing metadata (sequence, bundler, timestamp) is not a valid lifecycle event.
+  assert.equal(applyWatchEvent(state, { kind: "done" }), false);
+  assert.deepEqual(state.timeline.map((entry) => entry.kind), ["start"]);
   assert.equal(state.starts, 1);
+});
+
+test("out-of-order or duplicate sequence numbers do not change lifecycle state", () => {
+  const state = createWatchEventState();
+  const first = event("start");
+  const second = event("done");
+
+  // Reuse the second sequence after it has already been applied.
+  assert.equal(applyWatchEvent(state, second), true);
+  assert.equal(applyWatchEvent(state, first), false);
+  assert.equal(applyWatchEvent(state, second), false);
+
+  assert.equal(state.pending, false);
+  assert.equal(state.starts, 0);
+  assert.equal(state.done, 1);
+  assert.deepEqual(state.timeline.map((entry) => entry.kind), ["done"]);
 });
 
 test("invalid then done preserves the accepted event counts", () => {
   const state = createWatchEventState();
-  applyWatchEvent(state, { kind: "invalid" });
-  applyWatchEvent(state, { kind: "start" });
-  applyWatchEvent(state, { kind: "error" });
-  applyWatchEvent(state, { kind: "done" });
+  applyWatchEvent(state, event("invalid"));
+  applyWatchEvent(state, event("start"));
+  applyWatchEvent(state, event("error"));
+  applyWatchEvent(state, event("done"));
 
   assert.deepEqual(
     {

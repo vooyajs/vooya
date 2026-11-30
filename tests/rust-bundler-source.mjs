@@ -170,7 +170,8 @@ process.exit(result.status ?? 1);
 \`);
 chmodSync(wrapper, 0o755);
 config.plugins[0].toolchain = { mode: "system", cargoPath: wrapper };
-const emit = (kind) => { if (process.send) process.send({ kind }); };
+let eventSequence = 0;
+const emit = (kind) => { if (process.send) process.send({ kind, sequence: ++eventSequence, bundler: ${JSON.stringify(bundler)}, timestamp: Date.now() }); };
 const compiler = build({ ...config, mode: "development" });
 compiler.hooks.invalid.tap("vooya-watch-test", () => emit("invalid"));
 compiler.hooks.watchRun.tap("vooya-watch-test", () => emit("start"));
@@ -228,7 +229,8 @@ process.on("SIGTERM", () => watcher.close(() => compiler.close(() => process.exi
     await settle(watchState, () => output);
     await verify(project, "During build");
     writeFileSync(sourcePath, `${original}\ninvalid Rust\n`);
-    await waitFor(() => output.includes("WATCH_ERROR"), () => output);
+    const errorsBeforeInvalid = state.errors;
+    await waitFor(() => state.errors > errorsBeforeInvalid, () => output);
     assert.equal(processHandle.exitCode, null, `${bundler} watch exited after Rust error.`);
     const beforeRecovery = successes();
     writeFileSync(sourcePath, original.replace("Count: {}", "Recovered: {}"));
@@ -247,18 +249,18 @@ process.on("SIGTERM", () => watcher.close(() => compiler.close(() => process.exi
     const styled = successes();
     await new Promise((done) => setTimeout(done, 1200));
     assert.equal(successes(), styled, `${bundler} did not settle after stylesheet edit.\n${output}`);
-    const errorsBeforeNewFile = output.match(/WATCH_ERROR/g)?.length ?? 0;
+    const errorsBeforeNewFile = state.errors;
     const extraSource = resolve(project, "Extra.rs");
     writeFileSync(extraSource, "invalid new Rust module\n");
-    await waitFor(() => (output.match(/WATCH_ERROR/g)?.length ?? 0) > errorsBeforeNewFile, () => output);
+    await waitFor(() => state.errors > errorsBeforeNewFile, () => output);
     const beforeNewFileRecovery = successes();
     writeFileSync(extraSource, "pub fn value() -> u32 { 1 }\n");
     await waitFor(() => successes() > beforeNewFileRecovery, () => output);
     await settle(watchState, () => output);
-    const errorsBeforeUndo = output.match(/WATCH_ERROR/g)?.length ?? 0;
+    const errorsBeforeUndo = state.errors;
     const undoSource = resolve(project, "Undo.rs");
     writeFileSync(undoSource, "invalid new Rust module\n");
-    await waitFor(() => (output.match(/WATCH_ERROR/g)?.length ?? 0) > errorsBeforeUndo, () => output);
+    await waitFor(() => state.errors > errorsBeforeUndo, () => output);
     const beforeUndo = successes();
     rmSync(undoSource);
     await waitFor(() => successes() > beforeUndo, () => output);
@@ -266,6 +268,7 @@ process.on("SIGTERM", () => watcher.close(() => compiler.close(() => process.exi
     console.log(`Verified ${bundler} ${framework} Rust-file watch: invalid Rust, recovery, stylesheet update, new .rs detection/recovery, edits during compilation, undo by deletion, and no generated-file rebuild loop.`);
   } catch (error) {
     console.error(output);
+    console.error(`Timeline: ${JSON.stringify(state.timeline)}\nState: ${JSON.stringify(watchState())}`);
     throw error;
   } finally {
     processHandle.kill("SIGTERM");
