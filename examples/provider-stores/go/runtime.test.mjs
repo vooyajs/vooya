@@ -9,9 +9,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 test("Go shares initialization, retries failed assets and exits after cleanup", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "vooya-go-runtime-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const assets = join(directory, "generated");
-  mkdirSync(assets);
-  const loader = join(directory, "loader.ts");
+  const assets = join(directory, "go/generated");
+  mkdirSync(assets, { recursive: true });
+  copyFileSync(new URL("../contract.ts", import.meta.url), join(directory, "contract.ts"));
+  const loader = join(directory, "go/loader.ts");
   copyFileSync(new URL("loader.ts", import.meta.url), loader);
   execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url)), assets]);
   const { loadCounter } = await import(pathToFileURL(loader).href);

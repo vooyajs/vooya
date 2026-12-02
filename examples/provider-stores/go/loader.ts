@@ -1,3 +1,4 @@
+import { readCounterSnapshot } from "../contract.ts";
 import type { CounterBackend } from "../store";
 
 type Dispatch = (action: string, delta?: number) => unknown;
@@ -72,13 +73,7 @@ function makeBackend(dispatch: Dispatch | undefined, onDispose: (() => void) | u
   };
   return {
     read() {
-      const value = call("read");
-      if (!value || typeof value !== "object" || !("count" in value) || !("label" in value)
-        || typeof value.count !== "number" || !Number.isInteger(value.count) || value.count < 0
-        || value.count > 0xffffffff || typeof value.label !== "string") {
-        throw new TypeError("Go counter returned an invalid snapshot");
-      }
-      return { count: value.count, label: value.label };
+      return readCounterSnapshot(call("read"));
     },
     add(delta) {
       const error = call("add", delta);

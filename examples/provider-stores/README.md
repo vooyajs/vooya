@@ -36,9 +36,17 @@ Build for production with `npm exec -- vite build examples/provider-stores`.
 The guest owns a `u32` count. `add(delta: i32)` rejects underflow and overflow
 before mutation. `reset()` returns the count to zero. The host copies the label
 and count into an immutable snapshot. Each changed snapshot notifies subscribers
-once. A no-op preserves its identity. TypeScript infers the Store interface
-from [the shared implementation](store.ts). The freestanding ABI uses a
-pointer and byte length for a static UTF-8 label. The host copies those bytes
+once. A no-op preserves its identity.
+
+The [counter contract](contract.ts) describes the snapshot fields and the
+`add` parameter. TypeScript infers their JS types from the same scalar readers
+that validate guest snapshots and action input. For example,
+`{ count: 4, label: "counter" }` is accepted. Returning `{ count: -1, label: "counter" }`
+raises `Counter.snapshot.count must be a u32`. Passing a fractional delta raises
+`Counter.add.delta must be an i32` before the guest runs. A failed snapshot
+read preserves the previously visible snapshot and sends no notification.
+
+The freestanding ABI uses a pointer and byte length for a static UTF-8 label. The host copies those bytes
 while the instance is alive.
 
 The frontend imports the selected loader on demand. A consumer can copy the

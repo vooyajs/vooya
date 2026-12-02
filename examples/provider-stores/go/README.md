@@ -21,8 +21,8 @@ The producer selects the installed standard Go compiler and its own
 `GOROOT/lib/wasm/wasm_exec.js`. It compiles with `GOOS=js GOARCH=wasm`,
 `-trimpath` and no external module dependencies. An optional output path,
 for example `node examples/provider-stores/go/build.mjs /tmp/go-counter`,
-writes the asset set there. For the supplied loader, place that set in
-`go/generated/` beside `loader.ts`. Vite follows the ESM entry and its WASM
+writes the asset set there. Copy the shared `contract.ts` at the example root
+and place the asset set in `go/generated/` beside `go/loader.ts`. Vite follows the ESM entry and its WASM
 URL under the application's base path. A consumer with the prebuilt assets
 can run without Go, Rust or Cargo.
 
@@ -30,9 +30,9 @@ can run without Go, Rust or Cargo.
 
 Go stores each count as a `uint32` and checks a signed 32-bit delta before
 mutation. Underflow, overflow and invalid inputs leave the count unchanged.
-Go returns `{ count, label }` as JavaScript-owned values. The common
-`store.ts` creates immutable snapshots and delivers a notification when a
-value changes. The independent TypeScript bridge is handwritten for this
+Go returns `{ count, label }` as JavaScript-owned values. The shared
+`contract.ts` checks both fields. The Store delivers a notification when
+the immutable snapshot changes. The independent TypeScript bridge is handwritten for this
 experiment.
 
 The loader verifies the WASM digest before instantiation. The generated entry

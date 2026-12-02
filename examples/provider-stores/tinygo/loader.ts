@@ -1,3 +1,4 @@
+import { readCounterDelta } from "../contract";
 import type { CounterBackend } from "../store";
 import wasm from "./generated/counter.wasm?url&no-inline";
 import { Go } from "./generated/runtime.mjs";
@@ -34,10 +35,7 @@ export async function loadCounter(): Promise<CounterBackend> {
     },
     add(delta) {
       const guest = live();
-      if (!Number.isInteger(delta) || delta < -0x8000_0000 || delta > 0x7fff_ffff) {
-        throw new RangeError("Counter.add.delta must be an i32");
-      }
-      if (guest.counter_add(delta) !== 1) throw new RangeError("Counter result must be a u32");
+      if (guest.counter_add(readCounterDelta(delta)) !== 1) throw new RangeError("Counter result must be a u32");
     },
     reset() { live().counter_reset(); },
     dispose() { exports = undefined; },

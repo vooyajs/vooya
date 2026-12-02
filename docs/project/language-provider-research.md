@@ -11,9 +11,35 @@ synchronous counter in standard Go, TinyGo, C, C++, and Zig. Its Vite project
 recompiles guest assets on source edits. An independent Vite app can consume
 the prebuilt assets with the Vue and React adapters. Run `npm run build:provider-stores`
 then `npm run test:provider-stores` to exercise both hosts in development and
-production. The shared TypeScript contract is handwritten. Automatic binding
+production. The counter describes its snapshot fields and action input once
+in the example. The same descriptors drive TypeScript inference and
+field-level runtime checks across all five loaders. Automatic guest binding
 generation, portable cross-language calls, Emscripten workers and a public
 provider registry remain open. Published npm support remains Rust-only.
+
+### Measured counter costs
+
+After building the example, run `node tests/provider-store-costs.mjs`.
+On macOS arm64 with Chromium 151.0.7922.34, Node 26.14.0, Go 1.26.2,
+TinyGo 0.45.0 and Zig 0.15.2, nine fresh browser contexts per language gave
+the following medians. Readiness starts with the first factory call on
+localhost and includes loading the lazy JS and WASM. Each update cycle
+includes validation, reading the new snapshot and notifying one listener.
+
+| Guest | WASM gzip (B) | Lazy JS gzip (B) | Initial linear memory (B) | Ready (ms) | 1,000 adds (ms) | Retained memories / 12 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| go | 595662 | 3636 | 2752512 | 16.6 | 21.2 | 0 |
+| tinygo | 5161 | 3047 | 131072 | 3.0 | 1.2 | 0 |
+| c | 199 | 655 | 1114112 | 2.3 | 1.2 | 0 |
+| cpp | 198 | 655 | 1114112 | 2.4 | 1.2 | 0 |
+| zig | 196 | 655 | 1114112 | 2.4 | 1.3 | 0 |
+
+The JS column includes chunks requested by the factory after page load. Byte
+counts use local gzip compression. For the memory probe, Chromium keeps twelve
+disposed Store handles reachable, runs explicit garbage collection and counts
+remaining guest memory objects through weak references. That count measures
+the lifetime of these instances. Total browser memory, other workloads and
+field network latency require separate measurements.
 
 ## Current Boundary
 

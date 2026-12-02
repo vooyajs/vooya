@@ -19,7 +19,7 @@ function runNpm(args, cwd) {
 // Install the two packed adapters in a standalone application with prebuilt
 // provider assets. No authored guest files or build scripts enter the consumer.
 function prepareConsumer() {
-  for (const file of ["index.html", "main.ts", "languages.ts", "store.ts", "tsconfig.json", "env.d.ts"]) {
+  for (const file of ["index.html", "main.ts", "languages.ts", "store.ts", "contract.ts", "tsconfig.json", "env.d.ts"]) {
     cpSync(join(example, file), join(clean, file));
   }
   for (const provider of ["go", "tinygo", "native"]) {
@@ -160,6 +160,64 @@ async function testContract(browser, url) {
   }
 }
 
+// Supply malformed inputs and backend snapshots through the same entry each
+// real provider uses. An invalid read must leave the previous snapshot visible.
+async function testFieldDiagnostics(browser, url) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + "?language=c");
+    const results = await page.evaluate(async () => {
+      const { createCounter } = await import("./store.ts");
+      let value = { count: 0, label: "counter" };
+      let writes = 0;
+      let disposals = 0;
+      const backend = {
+        read: () => value,
+        add: () => { writes++; },
+        reset() {},
+        dispose: () => { disposals++; },
+      };
+      const store = await createCounter(async () => backend);
+      const original = store.getSnapshot();
+      let changes = 0;
+      store.subscribe(() => { changes++; });
+      function failure(operation) {
+        try { operation(); } catch (error) { return [error.name, error.message]; }
+        throw new Error("Expected a contract error");
+      }
+      const input = failure(() => store.add(-0x80000001));
+      const writesAfterInput = writes;
+      const invalid = [null, {}, { count: 0x100000000, label: "counter" },
+        { count: 1.5, label: "counter" }, { count: 0, label: 3 }].map(next => {
+        value = next;
+        return failure(() => store.reset());
+      });
+      const kept = original === store.getSnapshot() && changes === 0;
+      value = { count: 0xffffffff, label: "updated" };
+      store.reset();
+      const accepted = store.getSnapshot();
+      value.label = "changed outside the Store";
+      store.dispose();
+      value = { count: "0", label: "counter" };
+      let startupError;
+      try { await createCounter(async () => backend); }
+      catch (error) { startupError = [error.name, error.message]; }
+      return { input, writesAfterInput, invalid, kept, accepted, frozen: Object.isFrozen(accepted),
+        changes, startupError, disposals };
+    });
+    const badCount = ["TypeError", "Counter.snapshot.count must be a u32"];
+    assert.deepEqual(results, {
+      input: ["RangeError", "Counter.add.delta must be an i32"], writesAfterInput: 0,
+      invalid: [["TypeError", "Counter.snapshot must be a record"], badCount, badCount, badCount,
+        ["TypeError", "Counter.snapshot.label must be a string"]],
+      kept: true, accepted: { count: 0xffffffff, label: "updated" }, frozen: true, changes: 1,
+      startupError: badCount, disposals: 2,
+    });
+  } finally {
+    await page.close();
+  }
+}
+
 async function testSourceEdits(vite, browser) {
   cpSync(join(example, "vite.config.ts"), join(clean, "vite.config.ts"));
   for (const dir of ["native", "go", "tinygo"]) {
@@ -208,7 +266,10 @@ try {
         server = await vite.preview({ ...config, preview: options });
       }
       const url = `http://127.0.0.1:${server.httpServer.address().port}${base}`;
-      if (mode === "development") await testContract(browser, url);
+      if (mode === "development") {
+        await testContract(browser, url);
+        await testFieldDiagnostics(browser, url);
+      }
       for (const language of providers) {
         await testHosts(browser, url, language);
         if (mode === "production") {
