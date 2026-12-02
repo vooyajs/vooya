@@ -51,6 +51,7 @@ try {
       const project = resolve(temporary, `${bundler}-${framework}`);
       prepare(project, bundler, framework);
       run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", ...packed.filter((file) => !file.includes(`vooya-${bundler === "webpack" ? "rspack" : "webpack"}-`))], project);
+      if (framework === "vue") verifyArtifactRejection(project, bundler);
       run("npm", ["run", "build"], project);
       const declaration = readFileSync(resolve(project, ".vooya/types/Counter.d.rs.ts"), "utf8");
       assert.match(declaration, /count: number/);
@@ -92,7 +93,10 @@ function prepare(project, bundler, framework) {
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = dirname(fileURLToPath(import.meta.url));
-const vooya = integration({ framework: ${JSON.stringify(framework)}, rust: { sourceRoot: "." } });
+const rust = process.env.VOOYA_TEST_ISOLATED_ARTIFACTS === "1"
+  ? { artifacts: { light: { sourceRoot: "." }, heavy: { sourceRoot: "src" } } }
+  : { sourceRoot: "." };
+const vooya = integration({ framework: ${JSON.stringify(framework)}, rust });
 export default {
   context: root, entry: "./src/main.js", output: { path: resolve(root, "dist"), clean: true },
   experiments: { asyncWebAssembly: true${bundler === "rspack" ? ", css: true" : ""} },
@@ -111,6 +115,20 @@ function run(command, args, cwd, capture = false) {
   if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed: ${result.stderr ?? result.status}`);
   return result.stdout;
 }
+function verifyArtifactRejection(project, bundler) {
+  const result = spawnSync("npm", ["run", "build"], {
+    cwd: project,
+    encoding: "utf8",
+    env: { ...process.env, VOOYA_TEST_ISOLATED_ARTIFACTS: "1" },
+  });
+  if (result.error) throw result.error;
+  const output = result.stdout + result.stderr;
+  assert.ok(result.status > 0, `${bundler} unexpectedly built rust.artifacts:\n${output}`);
+  assert.match(output, /rust\.artifacts is supported by Vooya's Vite integration/);
+  assert.match(output, /Remove rust\.artifacts to build a single artifact/);
+  console.log(`Verified packed ${bundler} rejects rust.artifacts with a Vite diagnostic.`);
+}
+
 async function verify(project, label = "Count", color = "rgb(5, 103, 89)") {
   const server = createServer((request, response) => {
     const url = request.url === "/" ? "/index.html" : request.url.split("?")[0];
