@@ -51,7 +51,7 @@ hooks defer factory execution until client mount.
 | Generated `use<Name>()` Store hooks | Snapshot is `undefined`; no Store is created | Creates one Store per hook call, subscribes, then unsubscribes/disposes on unmount |
 | Vue `useVooyaStore(() => createStore())` | Leaves the factory idle | Creates after mount; reports creation failures through `onError` |
 | React `useVooyaStore(factory, props, options)` | Leaves the factory idle | Creates in an effect; both synchronous throws and rejected promises reach `onError` |
-| Generated `create<Name>Store()` | Explicitly starts runtime loading when called; not automatically deferred | Caller manages subscriptions and disposal when used without a hook |
+| Generated `create<Name>Store()` | In the current-source Vue/Vite SSR build, a direct call rejects with a browser-only diagnostic. Published and other consumer paths retain their own runtime behavior. | A direct call starts loading. The caller manages subscriptions and disposal |
 | Bindings `mount(host, ...)` | Requires a browser DOM host; not a server renderer | Caller owns update/disposal when used without an adapter |
 
 Do not dispatch Store actions while the snapshot is `undefined`. Shared module-level
@@ -64,6 +64,14 @@ real WASM delivery, two independent Stores, props/events, scoped CSS, client rou
 navigation, Rust component/Store disposal, and fresh state after returning.
 The dedicated PR CI job runs this fixture; it is also in `verify:e2e`.
 This fixture does not establish Next.js, Edge runtime, or Rust server HTML support.
+Current source tests both the default aggregate build and `rust.artifacts`
+under `/storefront/`. The server emits Vue host markup. Browser bindings enter
+only the client build. The initial island loads at hydration and the optional
+panel loads its own JS and WASM on activation. A component-level `import()`
+creates the lazy chunk. The fixture's Nuxt `build:manifest` hook also sets
+`prefetch = false` on the optional panel, so Nuxt leaves that chunk off the
+network until the user opens it. The fixture uses Rust's `--remap-path-prefix`
+to remove the checkout location from compiler-generated strings in its WASM.
 Nuxt sets Vite's root to `app` in this fixture, so Rust files live in `app/src`.
 The build core also supports `sourceRoot: "."`; it normalizes source paths and
 excludes dependency and generated directories from discovery.

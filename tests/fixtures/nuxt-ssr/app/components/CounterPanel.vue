@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from "vue";
-import Counter from "../src/Counter.rs";
-import { useCart } from "../src/Store.rs";
+import Counter from "../src/initial/Counter.rs";
+import { useCart } from "../src/initial/Store.rs";
 
 defineProps({ id: String });
 const { state, add } = useCart();

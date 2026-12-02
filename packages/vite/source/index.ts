@@ -205,7 +205,7 @@ export function vooya({
       // this plugin for the delegated request.
       return this.resolve(source, importer, { ...options, skipSelf: true });
     },
-    load(id) {
+    load(id, options) {
       if (rawQuery.test(id)) return null;
       const cleanId = modulePath(id);
       if (cleanId.startsWith(rustStylePrefix)) {
@@ -228,13 +228,14 @@ export function vooya({
       }
       if (cleanId.endsWith(rustExtension)) {
         ensureCompiled();
+        const serverRender = framework === "vue" && (options?.ssr ?? this.environment?.config.consumer === "server");
         const contract = rustContractsByFile.get(resolve(cleanId));
         if (contract) {
-          return generateRustComponentModule(contract, framework, cleanId, runtimeBySource.get(resolve(cleanId)));
+          return generateRustComponentModule(contract, framework, cleanId, runtimeBySource.get(resolve(cleanId)), serverRender);
         }
         const store = rustStoresByFile.get(resolve(cleanId));
         if (store) {
-          return generateRustStoreModule(store, framework, runtimeBySource.get(resolve(cleanId)));
+          return generateRustStoreModule(store, framework, runtimeBySource.get(resolve(cleanId)), serverRender);
         }
         const sourceOptions = artifactBuilder?.units.find(unit => isPathInside(resolve(cleanId), unit.sourceRoot))?.rust ?? rust;
         this.error(unresolvedRustImportMessage(cleanId, applicationRoot, sourceOptions));
@@ -319,7 +320,7 @@ function isToolchainExecutionError(error: unknown) {
   );
 }
 
-export function generateRustComponentModule(contract: RustComponentContract, framework: VooyaFramework = "vue", componentId = contract.component.group ?? contract.component.name, artifactRuntime = runtimeId) {
+export function generateRustComponentModule(contract: RustComponentContract, framework: VooyaFramework = "vue", componentId = contract.component.group ?? contract.component.name, artifactRuntime = runtimeId, serverRender = false) {
   const styles = contract.component.styles ?? [];
   const styleModule = styles.length
     ? `${rustStylePrefix}${Buffer.from(JSON.stringify({ componentId, name: contract.component.name, styles })).toString("base64url")}.css`
@@ -328,13 +329,15 @@ export function generateRustComponentModule(contract: RustComponentContract, fra
     runtimeModule: artifactRuntime,
     runtimeHelpers: "@vooya/vite/runtime",
     styleModule,
+    serverRender,
   });
 }
 
-export function generateRustStoreModule(store: RustStoreSchema, framework: VooyaFramework = "vue", artifactRuntime = runtimeId) {
+export function generateRustStoreModule(store: RustStoreSchema, framework: VooyaFramework = "vue", artifactRuntime = runtimeId, serverRender = false) {
   return renderRustStoreModule(store, framework, {
     runtimeModule: artifactRuntime,
     runtimeHelpers: "@vooya/vite/runtime",
+    serverRender,
   });
 }
 

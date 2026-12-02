@@ -10,6 +10,8 @@ export interface RustModuleOptions {
   runtimeModule: string;
   runtimeHelpers: string;
   styleModule?: string;
+  /** Emit adapter declarations and host markup without importing browser bindings. */
+  serverRender?: boolean;
 }
 
 export function renderRustComponentModule(contract: RustComponentContract, framework: RustModuleFramework, componentId: string, options: RustModuleOptions): string {
@@ -39,9 +41,9 @@ export function renderRustComponentModule(contract: RustComponentContract, frame
   const propAssignments = props.map((prop, index) => `${JSON.stringify(prop.name)}: props[${index}]`).join(", ");
   const updates = props.map((prop) => `update_${rustProperty(prop.name)}(value) { currentProps[${JSON.stringify(prop.name)}] = value; ${update}(handle, currentProps); }`).join(",\n                      ");
   const adapter = `@vooya/${framework}`;
-  return `${styleImport}
-import init, { ${mount}, ${update}, ${dispose}, voo_abi_version } from ${JSON.stringify(options.runtimeModule)};
-import { defineVooyaComponent } from "${adapter}";
+  const bindings = options.serverRender
+    ? `async function loadBindings() { throw new Error("Rust components mount in the browser."); }`
+    : `import init, { ${mount}, ${update}, ${dispose}, voo_abi_version } from ${JSON.stringify(options.runtimeModule)};
 import { assertVooAbiVersion, initializeWasm } from ${JSON.stringify(options.runtimeHelpers)};
 
 let bindings;
@@ -66,8 +68,11 @@ async function loadBindings() {
     });
   }
   return bindings;
-}
+}`;
 
+  return `${styleImport}
+import { defineVooyaComponent } from "${adapter}";
+${bindings}
 export const metadata = ${JSON.stringify({ name, props, events })};
 export default defineVooyaComponent({
   contract: ${JSON.stringify(definition)},
@@ -115,7 +120,9 @@ export function renderRustStoreModule(store: RustStoreSchema, framework: RustMod
       domainSubscriptions.clear();` : "";
   const adapter = framework;
   const adapterImport = `import { defineVooyaStore } from "@vooya/${adapter}";\n`;
-  return `${adapterImport}import init, { ${imports.join(", ")} } from ${JSON.stringify(options.runtimeModule)};
+  const factory = options.serverRender
+    ? `export async function create${name}Store() { throw new Error("Rust Stores are created in the browser."); }`
+    : `import init, { ${imports.join(", ")} } from ${JSON.stringify(options.runtimeModule)};
 import { assertVooAbiVersion, initializeWasm } from ${JSON.stringify(options.runtimeHelpers)};
 
 let bindings;
@@ -152,8 +159,9 @@ ${domainMethod}    ${actions}${actions ? "," : ""}
       ${dispose}(handle);
     },
   };
-}
+}`;
 
+  return `${adapterImport}${factory}
 const storeBridge = {
   name: ${JSON.stringify(name)},
   create: create${name}Store,

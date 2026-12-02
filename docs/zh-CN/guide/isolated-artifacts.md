@@ -61,3 +61,7 @@ async function openSimulation() {
 验证轻 Store 和 Bevy ECS Store 的类型、按需加载、销毁重建、独立编译与失败恢复。
 Solid 和 Svelte 的分组产物尚待验证。`npm run test:rust-bundlers` 验证 Webpack 和
 Rspack 对 `rust.artifacts` 的拒绝诊断及两者的单产物路径。
+
+当前源码的 `npm run test:nuxt-ssr` 覆盖 Nuxt 的默认单产物和两个独立产物。Vue 服务端输出宿主容器，
+浏览器在 hydration 时加载首个 WASM，点击后才请求可选面板的 JS 和 WASM。
+示例用动态导入拆出面板，并在 Nuxt `build:manifest` 钩子中关闭该面板的预取。[Nuxt 验收](../../project/ssr-roadmap.md)

@@ -67,6 +67,26 @@ for (const kind of ["component", "store"]) {
   });
 }
 
+test("server modules expose the Vue contract without linking a browser runtime", async () => {
+  const options = { runtimeModule: "missing-browser-wasm", runtimeHelpers: "missing-browser-helpers", serverRender: true };
+  const adapter = moduleUrl("export const defineVooyaComponent = x => x, defineVooyaStore = x => x;");
+  const evaluate = (source) => import(moduleUrl(source.replace('"@vooya/vue"', JSON.stringify(adapter))));
+  const component = await evaluate(renderRustComponentModule({
+    component: { name: "Panel", id: "Panel", params: [] },
+  }, "vue", "Panel.rs", options));
+  assert.equal(component.default.contract.name, "Panel");
+  assert.equal(component.metadata.name, "Panel");
+  await assert.rejects(component.default.loadBindings(), /mount in the browser/);
+
+  const store = await evaluate(renderRustStoreModule({
+    name: "Cart", actions: [{ name: "add", params: [] }], snapshot: "u32",
+  }, "vue", options));
+  assert.equal(store.default, store.createCartStore);
+  assert.equal(store.useCart.create, store.createCartStore);
+  assert.deepEqual(store.useCart.actions, ["add"]);
+  await assert.rejects(store.createCartStore(), /created in the browser/);
+});
+
 function moduleUrl(source) {
   return `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 }

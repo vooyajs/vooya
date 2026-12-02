@@ -169,14 +169,17 @@ consumer should infer a registry, SSR or non-Vite support claim from them.
 | --- | --- | --- | --- |
 | Typed synchronous Store action results | Vue, React, Solid, and Svelte Vite 7 Rust-file consumers verify owned return values and generated declarations. A mutation may publish before an action reports an error. | `npm run test:rust-vue`, `npm run test:rust-react`, `npm run test:rust-solid`, `npm run test:rust-svelte` | Async actions, automatic rollback, and published registry packages |
 | Typed Store domain notifications | Vue and React Vite browser fixtures exercise owned events, snapshot independence and cleanup. All four generated adapter declarations are type-checked. | `npm run test:rust-domain-events` | Generated hook convenience, async actions and published registry packages |
-| Opt-in isolated Rust/WASM artifacts | Packed Vue and React consumers on Vite 7/8 verify lazy light/heavy groups, isolated types, failure recovery, and disposal/remount. Packed Webpack and Rspack consumers verify the Vite-only rejection. | `npm run test:rust-artifacts`, `npm run test:rust-bundlers` | Solid and Svelte artifact groups are unverified. SSR, precompiled packages, state-preserving HMR, and published registry packages remain outside this evidence. |
+| Opt-in isolated Rust/WASM artifacts | Packed Vue and React consumers on Vite 7/8 verify lazy light/heavy groups, isolated types, failure recovery, and disposal/remount. Packed Webpack and Rspack consumers verify the Vite-only rejection. | `npm run test:rust-artifacts`, `npm run test:rust-bundlers` | Solid and Svelte artifact groups are unverified. The Nuxt client-island case is recorded below. Server-rendered Rust HTML, precompiled packages, state-preserving HMR, and registry packages remain outside this evidence. |
 
 ## 0.2 alpha SSR additions
 
 Current source keeps Vue Store creation in the browser and preserves React
 client boundaries. Adapter tests cover server rendering and hydration; the
 Nuxt packed consumer covers WASM loading, props/events, independent Stores and
-route cleanup. The server renders host containers, not Rust component content.
+route cleanup. Current-source `npm run test:nuxt-ssr` exercises the default build and two
+isolated groups under `/storefront/`. Node renders Vue host containers while
+Chromium loads one WASM file at hydration and the second on demand. The
+production fixture also checks compiler failure and recovery.
 Next.js remains unverified. See the [SSR scope](./ssr-roadmap.md) for the API boundaries.
 
 ## Windows Chromium acceptance

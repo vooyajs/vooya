@@ -87,3 +87,8 @@ rebuild isolation, and error recovery. Isolated artifacts for Solid and
 Svelte remain unverified. `npm run test:rust-bundlers` verifies the
 `rust.artifacts` rejection in packed Webpack and Rspack consumers and exercises
 both bundlers' single-artifact paths.
+
+In a Nuxt SSR app, keep the optional island behind a dynamic import. Nuxt can
+prefetch its JS even before mounting it. The [Nuxt fixture](../project/ssr-roadmap.md)
+uses `build:manifest` to turn off prefetch for that specific panel and exercises
+both the default and split builds with `npm run test:nuxt-ssr`.
