@@ -83,8 +83,9 @@ raw WASM size alone is not a startup-time benchmark.
 `npm run test:rust-artifacts` checks packed Vue and React consumers on Vite 7
 and 8 with a light Store and a Bevy ECS Store. It verifies generated types,
 independent Cargo inputs, lazy requests, disposal and remount, development
-rebuild isolation, and error recovery. Isolated artifacts for Solid and
-Svelte remain unverified. `npm run test:rust-bundlers` verifies the
+rebuild isolation, and error recovery. `npm run test:rust-artifacts-experimental`
+checks the same light/heavy split and Rust Store lifecycle with Solid and Svelte
+on Vite 7 and 8. Both framework integrations remain experimental. `npm run test:rust-bundlers` verifies the
 `rust.artifacts` rejection in packed Webpack and Rspack consumers and exercises
 both bundlers' single-artifact paths.
 

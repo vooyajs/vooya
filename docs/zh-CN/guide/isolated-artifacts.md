@@ -59,7 +59,7 @@ async function openSimulation() {
 以及静态/动态导入关系。结合浏览器网络记录检查体积退化，不将字节数当成性能结论。
 `npm run test:rust-artifacts` 在 Vite 7/8 的 Vue 和 React 独立 tarball 消费者中，
 验证轻 Store 和 Bevy ECS Store 的类型、按需加载、销毁重建、独立编译与失败恢复。
-Solid 和 Svelte 的分组产物尚待验证。`npm run test:rust-bundlers` 验证 Webpack 和
+`npm run test:rust-artifacts-experimental` 在 Solid 和 Svelte 的 Vite 7/8 消费者中验证同一组行为。两个框架仍属实验性。`npm run test:rust-bundlers` 验证 Webpack 和
 Rspack 对 `rust.artifacts` 的拒绝诊断及两者的单产物路径。
 
 当前源码的 `npm run test:nuxt-ssr` 覆盖 Nuxt 的默认单产物和两个独立产物。Vue 服务端输出宿主容器，

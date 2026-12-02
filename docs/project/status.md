@@ -27,9 +27,12 @@ on direct factories for opted-in synchronous actions.
   an action reports an error and cleanup after unmount.
 - **Independent Rust/WASM artifacts:** `npm run test:rust-artifacts` runs Vite
   7 and 8 packed Vue and React consumers with a light initial group and a lazily
-  loaded second group. It verifies separate type graphs, lazy asset loading, a failed
+  loaded second group. `npm run test:rust-artifacts-experimental` exercises
+  the same split in packed Solid and Svelte apps on both Vite versions.
+  The fixtures verify separate type graphs, lazy asset loading, a failed
   group preserving a live sibling, and disposal/remount. This is Vite-only
-  current-source evidence, not a registry release, SSR/server-Rust rendering,
+  current-source evidence. The [Nuxt case](./ssr-roadmap.md) covers client islands.
+  This scope excludes registry releases, server-side Rust rendering,
   precompiled component product, state-preserving HMR or arbitrary artifact
   graph contract.
 

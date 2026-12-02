@@ -1,0 +1,17 @@
+{
+  "name": "vooya-rust-artifacts-solid-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "solid-js": "1.9.20"
+  },
+  "devDependencies": {
+    "typescript": "~5.5.4",
+    "vite": "^7.0.0",
+    "vite-plugin-solid": "2.11.14"
+  }
+}

@@ -14,7 +14,9 @@
 生成的 Store factory 订阅。
 
 - Vite 7 的 Vue、React、Solid、Svelte 用例覆盖同步 action 返回值和生成类型。
-- Vite 7/8 的独立打包验收覆盖 Vue 和 React 的分组加载、类型隔离和失败恢复。
+- Vite 7/8 的独立打包验收覆盖 Vue、React 的分组加载、类型隔离、失败恢复和重新挂载。
+  `npm run test:rust-artifacts-experimental` 在 Solid、Svelte 上验证相同行为。
+  [Nuxt 用例](../../project/ssr-roadmap.md)另行验证 SSR 页面中的客户端岛。
 - 当前浏览器产品线的发布工作聚焦已有 Rust 源码路径和独立消费者验收。
   新 bundler、其他语言 provider 和保留状态的 Rust HMR 仍是独立的研究事项。
 

@@ -11,8 +11,10 @@ import { startDevServer, stopDevServer } from "./helpers/dev-server.mjs";
 const viteMajor = process.argv[2] ?? "7";
 assert.ok(["7", "8"].includes(viteMajor), "expected Vite major 7 or 8");
 const requestedFramework = process.argv[3];
-assert.ok(requestedFramework === undefined || ["vue", "react"].includes(requestedFramework), "expected Vue or React");
-const frameworks = requestedFramework ? [requestedFramework] : ["vue", "react"];
+const supportedFrameworks = ["vue", "react", "solid", "svelte"];
+assert.ok(!requestedFramework || requestedFramework === "experimental" || supportedFrameworks.includes(requestedFramework), "Unknown artifact fixture");
+const frameworks = requestedFramework === "experimental" ? ["solid", "svelte"]
+  : requestedFramework ? [requestedFramework] : ["vue", "react"];
 const repository = fileURLToPath(new URL("..", import.meta.url));
 const vueFixture = resolve(repository, "tests/fixtures/rust-artifacts");
 const root = mkdtempSync(resolve(tmpdir(), "vooya-isolated-artifacts-"));
@@ -42,19 +44,21 @@ try {
 
 async function verifyFixture(framework, tarballs) {
   const project = resolve(root, framework);
-  const fixture = framework === "vue" ? vueFixture : resolve(repository, "tests/fixtures/rust-artifacts-react");
+  const fixture = framework === "vue" ? vueFixture : resolve(repository, `tests/fixtures/rust-artifacts-${framework}`);
   cpSync(fixture, project, {recursive: true, filter: path => !/(?:^|[/\\])(?:node_modules|dist|\.vooya)(?:[/\\]|$)/.test(path)});
-  if (framework === "react") {
+  if (framework !== "vue") {
     for (const unit of ["light", "heavy"]) {
       cpSync(resolve(vueFixture, "src", unit), resolve(project, "src", unit), {recursive: true});
     }
   }
-  run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs, `vite@^${viteMajor}.0.0`], project);
-  if (framework === "react") {
-    const versions = ["vite", "react"].map(name => JSON.parse(readFileSync(resolve(project, "node_modules", name, "package.json"), "utf8")).version);
-    const [viteVersion, reactVersion] = versions;
+  const sveltePlugin = framework === "svelte" && viteMajor === "8" ? ["@sveltejs/vite-plugin-svelte@7.1.2"] : [];
+  run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs, `vite@^${viteMajor}.0.0`, ...sveltePlugin], project);
+  if (framework !== "vue") {
+    const host = framework === "solid" ? "solid-js" : framework;
+    const versions = ["vite", host].map(name => JSON.parse(readFileSync(resolve(project, "node_modules", name, "package.json"), "utf8")).version);
+    const [viteVersion, hostVersion] = versions;
     assert.equal(viteVersion.split(".")[0], viteMajor);
-    console.log(`React artifact fixture: Node ${process.version}, Vite ${viteVersion}, React ${reactVersion}`);
+    console.log(`${framework} artifact fixture: Node ${process.version}, Vite ${viteVersion}, ${host} ${hostVersion}`);
     run("npm", ["exec", "--offline", "--", "vooya", "doctor"], project);
   }
   run("npm", ["run", "build"], project);
@@ -100,22 +104,22 @@ async function verifyFixture(framework, tarballs) {
   page.on("request", request => { if (request.url().includes(".wasm")) requests.push(request.url()); });
   await page.goto(url());
   await state(page, "light:0:0:0");
-  if (framework === "react") await snapshot(page, {count: 0, light: true});
+  if (framework !== "vue") await snapshot(page, {count: 0, light: true});
   assert.equal(requests.length, 1);
   assert.ok(requests[0].endsWith(light.wasm[0]));
   assert.equal(await page.evaluate(() => window.__wasmInitializations), 1);
   await page.getByRole("button", {name:"Add", exact:true}).click();
   await state(page, "light:1:1:0");
-  if (framework === "react") await snapshot(page, {count: 1, light: true});
+  if (framework !== "vue") await snapshot(page, {count: 1, light: true});
   await page.getByRole("button", {name:"Heavy route"}).click();
   await state(page, "heavy:0:0:1");
-  if (framework === "react") await snapshot(page, {count: 0, heavy: "bevy"});
+  if (framework !== "vue") await snapshot(page, {count: 0, heavy: "bevy"});
   assert.equal(requests.length, 2);
   assert.ok(requests[1].endsWith(heavy.wasm[0]));
   assert.equal(await page.evaluate(() => window.__wasmInitializations), 2);
   await page.getByRole("button", {name:"Add", exact:true}).click();
   await state(page, "heavy:1:1:1");
-  if (framework === "react") await snapshot(page, {count: 1, heavy: "bevy"});
+  if (framework !== "vue") await snapshot(page, {count: 1, heavy: "bevy"});
   await page.getByRole("button", {name:"Light route"}).click();
   await state(page, "light:0:0:2");
   await page.getByRole("button", {name:"Heavy route"}).click();
@@ -131,7 +135,14 @@ async function verifyFixture(framework, tarballs) {
   const dev = await browser.newPage();
   await dev.goto(url());
   await state(dev, "light:0:0:0");
-  const wasmTime = id => statSync(resolve(project, `.vooya/artifacts/${id}/wasm/vooya_app_bg.wasm`), {bigint:true}).mtimeNs;
+  const wasmPath = id => resolve(project, `.vooya/artifacts/${id}/wasm/vooya_app_bg.wasm`);
+  const wasmTime = id => statSync(wasmPath(id), { bigint: true }).mtimeNs;
+  // A successful rebuild replaces the output directory. Poll past that short
+  // interval, then require the new file and the browser's full reload.
+  const rebuilt = (id, previous) => {
+    const time = statSync(wasmPath(id), { bigint: true, throwIfNoEntry: false })?.mtimeNs;
+    return time !== undefined && time !== previous;
+  };
   const lightBefore = wasmTime("light");
   const heavyBefore = wasmTime("heavy");
   const lightFile = resolve(project, "src/light/Counter.rs");
@@ -141,7 +152,7 @@ async function verifyFixture(framework, tarballs) {
   let navigations = 0;
   dev.on("framenavigated", frame => { if (frame === dev.mainFrame()) navigations++; });
   writeFileSync(lightFile, lightSource.replace("self.count += 1", "self.count += 2"));
-  await wait(() => wasmTime("light") !== lightBefore && navigations > 0);
+  await wait(() => rebuilt("light", lightBefore) && navigations > 0);
   await state(dev, "light:0:0:0");
   await dev.getByRole("button", {name:"Add", exact:true}).click();
   await state(dev, "light:2:1:0");
@@ -153,20 +164,20 @@ async function verifyFixture(framework, tarballs) {
   assert.ok(output.slice(failureStart).includes(heavyFile), "diagnostic did not map to authored heavy source");
   assert.equal(wasmTime("heavy"), heavyBefore, "failed unit replaced last good WASM");
   assert.equal(wasmTime("light"), lightAfter);
-  if (framework === "react") {
+  if (framework !== "vue") {
     await state(dev, "light:2:1:0");
     await snapshot(dev, {count: 2, light: true});
   }
   const recoveryNav = navigations;
   writeFileSync(heavyFile, heavySource.replace('"bevy".into()', '"bevy recovered".into()'));
-  await wait(() => wasmTime("heavy") !== heavyBefore && navigations > recoveryNav);
+  await wait(() => rebuilt("heavy", heavyBefore) && navigations > recoveryNav);
   await state(dev, "light:0:0:0");
   assert.equal(wasmTime("light"), lightAfter, "heavy recovery rebuilt light Cargo unit");
   await dev.getByRole("button", {name:"Heavy route"}).click();
   await state(dev, "heavy:0:0:1");
   await dev.getByRole("button", {name:"Add", exact:true}).click();
   await state(dev, "heavy:1:1:1");
-  if (framework === "react") {
+  if (framework !== "vue") {
     await snapshot(dev, {count: 1, heavy: "bevy recovered"});
     assert.equal(await dev.locator("#error").textContent(), "");
   }
