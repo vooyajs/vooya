@@ -1,4 +1,9 @@
+use std::cell::Cell;
 use vooya as voo;
+
+thread_local! {
+    static DISPOSED_CARTS: Cell<u32> = const { Cell::new(0) };
+}
 
 #[derive(voo::ToJs, PartialEq, Clone)]
 pub struct CartTotals {
@@ -9,6 +14,7 @@ pub struct CartTotals {
 #[derive(voo::ToJs, PartialEq, Clone)]
 pub struct CartSnapshot {
     pub count: u32,
+    pub disposed_carts: u32,
     pub totals: CartTotals,
     pub last_label: Option<String>,
     pub range: (u32, String),
@@ -17,6 +23,12 @@ pub struct CartSnapshot {
 #[derive(Default)]
 pub struct Cart {
     count: u32,
+}
+
+impl Drop for Cart {
+    fn drop(&mut self) {
+        DISPOSED_CARTS.with(|count| count.set(count.get() + 1));
+    }
 }
 
 #[voo::store]
@@ -46,6 +58,7 @@ impl Cart {
     pub fn snapshot(&self) -> CartSnapshot {
         CartSnapshot {
             count: self.count,
+            disposed_carts: DISPOSED_CARTS.with(Cell::get),
             totals: CartTotals { item_count: self.count, labels: vec!["cart".to_owned()] },
             last_label: Some("cart".to_owned()),
             range: (0, "cart".to_owned()),

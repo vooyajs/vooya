@@ -38,6 +38,7 @@ function handleAbiPayload(value: bigint) {
   <Counter :count="state?.count ?? 0" :selection="selection" @selected="handleSelected" />
   <span class="selected">Selected {{ selected?.id }} {{ selected?.tags.join(',') }}</span>
   <button class="store-add" @click="addItem">Store {{ state?.count ?? 0 }} / {{ cartDetails() }}</button>
+  <output data-testid="disposed-carts">{{ state?.disposed_carts }}</output>
   <button @click="async () => actionResult = await checkActionResults()">Check action results</button>
   <button @click="actionResult = JSON.stringify(receipt(0, false))">Check hook result</button>
   <output data-testid="action-result">{{ actionResult }}</output>

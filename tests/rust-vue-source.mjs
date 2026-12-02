@@ -87,6 +87,17 @@ async function verifyBrowser() {
     await page.getByRole("button", { name: "Check hook result", exact: true }).click();
     await resultOutput.filter({ hasText: "item_count" }).waitFor();
     assert.deepEqual(JSON.parse(await resultOutput.textContent()), { item_count: 2, labels: ["receipt"] });
+    // Refresh the live Store's snapshot after the action-result probe disposed its own Store.
+    await page.getByRole("button", { name: "Store 2 / 2", exact: true }).click();
+    await page.getByRole("button", { name: "Count: 3", exact: true }).waitFor();
+    const disposedCarts = page.getByTestId("disposed-carts");
+    const beforeUnmount = Number(await disposedCarts.textContent());
+    await page.getByRole("button", { name: "Unmount island", exact: true }).click();
+    await disposedCarts.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Mount island", exact: true }).click();
+    await page.getByRole("button", { name: "Count: 0", exact: true }).waitFor();
+    await page.getByText("Selected 0 selected,vue", { exact: true }).waitFor();
+    await disposedCarts.filter({ hasText: new RegExp(`^${beforeUnmount + 1}$`) }).waitFor();
     if (errors.length > 0) throw new Error(`Rust-file Vue fixture had browser errors:\n${errors.join("\n")}`);
   } finally {
     try {

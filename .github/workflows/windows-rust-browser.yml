@@ -1,0 +1,79 @@
+name: Windows Rust Vue browser
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  rust-vue:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      RUST_BACKTRACE: 1
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.94.0-x86_64-pc-windows-msvc
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/bin/wasm-bindgen.exe
+          key: bindgen-0.2.115-${{ runner.os }}-${{ runner.arch }}-msvc-rust-1.94.0-wasm32-unknown-unknown
+      - name: Install pinned wasm-bindgen
+        run: |
+          $bin = Join-Path $env:USERPROFILE '.cargo/bin'
+          $exe = Join-Path $bin 'wasm-bindgen.exe'
+          if (!(Test-Path $exe) -or (& $exe --version) -ne 'wasm-bindgen 0.2.115') {
+            $asset = node --input-type=module -e "import { platformManifest } from './packages/preset/source/manifest.ts'; console.log(JSON.stringify(platformManifest().bindgen))" | ConvertFrom-Json
+            $archive = Join-Path $env:RUNNER_TEMP 'wasm-bindgen.tar.gz'
+            Invoke-WebRequest $asset.url -OutFile $archive
+            if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $asset.sha256) { throw 'wasm-bindgen archive checksum mismatch' }
+            tar -xf $archive -C $bin --strip-components 1 'wasm-bindgen-0.2.115-x86_64-pc-windows-msvc/wasm-bindgen.exe'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          if ((& $exe --version) -ne 'wasm-bindgen 0.2.115') { throw 'Unexpected wasm-bindgen version' }
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --only-shell chromium
+      - name: Record toolchain and browser versions
+        run: |
+          $logs = New-Item -ItemType Directory "$env:RUNNER_TEMP/vooya-browser-logs"
+          & {
+            "Windows $([Environment]::OSVersion.Version), runner image $env:ImageOS $env:ImageVersion"
+            rustc -vV
+            cargo --version
+            wasm-bindgen --version
+            rustup target list --installed
+            node -e "console.log('Node', process.version, 'Vite', require('vite/package.json').version, 'Vue', require('vue/package.json').version, 'Playwright', require('playwright/package.json').version)"
+            node --input-type=module -e "import { chromium } from 'playwright'; const b = await chromium.launch(); console.log('Chromium', b.version()); await b.close();"
+          } 2>&1 | Tee-Object "$logs/versions.log"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify production Vue Component and Store lifecycle
+        run: |
+          npm run test:rust-vue 2>&1 | Tee-Object "$env:RUNNER_TEMP/vooya-browser-logs/production.log"
+          exit $LASTEXITCODE
+      - name: Verify Rust compiler failure and browser recovery
+        run: |
+          # Start development with pristine sources; production emitted its own workspace.
+          $app = New-Item -ItemType Directory "$env:RUNNER_TEMP/vooya-hmr-app"
+          $archive = Join-Path $env:RUNNER_TEMP 'vooya-hmr-fixture.tar'
+          git archive --format=tar -o $archive HEAD:tests/fixtures/rust-vue
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          tar -xf $archive -C $app
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Junction -Path "$app/node_modules" -Target "$pwd/node_modules" | Out-Null
+          $env:VOOYA_RUST_FIXTURE_ROOT = $app.FullName
+          npm run test:rust-hmr 2>&1 | Tee-Object "$env:RUNNER_TEMP/vooya-browser-logs/recovery.log"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-rust-vue-chromium
+          path: ${{ runner.temp }}/vooya-browser-logs/
+          retention-days: 7
+          if-no-files-found: warn

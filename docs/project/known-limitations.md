@@ -40,6 +40,7 @@ release decision.
 | Boundary | Status | What this means |
 | --- | --- | --- |
 | Named Chromium fixtures | **Supported** | Browser claims apply only to the named framework, bundler and fixture combinations. |
+| Windows Chromium | **Experimental** | The Vue production fixture ran on Windows with macOS-built assets. [Native MSVC build evidence](./compatibility.md#windows-chromium-acceptance) remains pending. |
 | Firefox | **Experimental** | Packed Vite Vue/React Rust-file production consumers and the React development recovery fixture have [Firefox evidence](./compatibility.md#firefox-rust-file-acceptance). |
 | Safari, mobile browsers and WebViews | **Not supported** | No general compatibility claim exists. |
 | Electron and Tauri | **Research** | They are host environments requiring named product evidence, not alternate Vooya runtimes. |

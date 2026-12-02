@@ -179,6 +179,19 @@ Nuxt packed consumer covers WASM loading, props/events, independent Stores and
 route cleanup. The server renders host containers, not Rust component content.
 Next.js remains unverified. See the [SSR scope](./ssr-roadmap.md) for the API boundaries.
 
+## Windows Chromium acceptance
+
+The Vue production fixture ran in Chromium Headless Shell 151.0.7922.34 on
+Windows 11 x64 build 26200. The transferred Vite 7.3.6 output was built on
+macOS and checked by SHA-256 on Windows. The browser exercised Vue 3.5.40,
+typed events and Store actions, including one Rust Store drop per unmount and
+fresh state on remount. Node was 24.22.3 and Playwright was 1.62.0.
+
+On that Windows machine, application control blocked the native Rust tools
+and a system MSVC SDK was unavailable. The manual **Windows Rust Vue browser**
+workflow defines the native MSVC production and rebuild checks on a hosted
+runner. A successful hosted run is still needed for that build-path claim.
+
 ## Firefox Rust-file acceptance
 
 `npm run test:rust-firefox` runs two independent packed consumers in Firefox.
