@@ -6,19 +6,16 @@ runtime on a page. The producer builds ordinary browser assets ahead of time.
 
 ## Run
 
-From the repository root, with Go 1.25 or newer and the repository's Node
-dependencies and framework adapters installed and built, run:
+Build the standalone Go assets from the repository root with Go 1.25 or newer:
 
 ```sh
 node examples/provider-stores/go/build.mjs
-npm run dev:provider-stores
 ```
 
-Open the Vite URL with `?language=go`. Both panels start at `counter: 0`.
+For the browser UI, follow the [multi-toolchain setup](../README.md#run-from-a-checkout)
+and open the Vite URL with `?language=go`. Both panels start at `counter: 0`.
 Try changing one panel, unmounting it and using the other panel. Remounting
 creates a new counter. Serve the example over HTTPS or localhost for Web Crypto.
-The full multi-language demo also has build instructions in the
-[parent example](../README.md).
 
 The producer selects the installed standard Go compiler and its own
 `GOROOT/lib/wasm/wasm_exec.js`. It compiles with `GOOS=js GOARCH=wasm`,
