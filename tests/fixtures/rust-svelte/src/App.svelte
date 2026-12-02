@@ -1,17 +1,21 @@
 <script>
   import Counter from "./Counter.rs";
-  import { useCart } from "./Store.rs";
+  import CartPanel from "./CartPanel.svelte";
   import LifecycleProbe from "./LifecycleProbe.svelte";
 
-  const { state, add } = useCart();
+  let count = 0;
   let selected;
+  let showCart = true;
   let showProbe = true;
 </script>
 
 <main>
-  <Counter count={$state?.count ?? 0} onSelected={(value) => selected = value} />
+  <Counter {count} onSelected={(value) => selected = value} />
   <span class="selected">Selected {selected ?? "none"}</span>
-  <button class="store-add" onclick={() => add(1)}>Store {$state?.count ?? 0}</button>
+  {#if showCart}
+    <CartPanel onCount={(value) => count = value} />
+  {/if}
+  <button onclick={() => showCart = !showCart}>{showCart ? "Unmount cart" : "Mount cart"}</button>
   {#if showProbe}
     <LifecycleProbe />
   {/if}

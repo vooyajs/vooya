@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "allowArbitraryExtensions": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "rootDirs": [".", ".vooya/types"],
+    "strict": true,
+    "target": "ES2022",
+    "types": []
+  },
+  "files": ["src/action-result-types.ts"]
+}

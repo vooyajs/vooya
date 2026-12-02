@@ -9,13 +9,15 @@ import { chromium } from "playwright";
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 const fixture = process.env.VOOYA_RUST_FIXTURE_ROOT ?? resolve(repositoryRoot, "tests/fixtures/rust-solid");
+const toolingRoot = process.env.VOOYA_RUST_FIXTURE_ROOT ?? repositoryRoot;
 
 if (!process.env.VOOYA_RUST_FIXTURE_ROOT) {
   run("npm", ["run", "build", "--workspace", "@vooya/build-core"], repositoryRoot);
   run("npm", ["run", "build", "--workspace", "@vooya/vite"], repositoryRoot);
   run("npm", ["run", "build", "--workspace", "@vooya/solid"], repositoryRoot);
 }
-run(process.execPath, [resolve(process.env.VOOYA_RUST_FIXTURE_ROOT ?? repositoryRoot, process.env.VOOYA_VITE_PLUS ? "node_modules/vite-plus/bin/vp" : "node_modules/vite/bin/vite.js"), "build", "--config", "vite.config.js"], fixture);
+run(process.execPath, [resolve(toolingRoot, process.env.VOOYA_VITE_PLUS ? "node_modules/vite-plus/bin/vp" : "node_modules/vite/bin/vite.js"), "build", "--config", "vite.config.js"], fixture);
+run(process.execPath, [resolve(toolingRoot, "node_modules/typescript/bin/tsc"), "--project", "tsconfig.action-result.json"], fixture);
 
 verifyGeneratedDeclarations();
 await verifyBrowser();
@@ -65,6 +67,19 @@ async function verifyBrowser() {
     await page.getByRole("button", { name: "Store 1" }).waitFor();
     await page.getByRole("button", { name: "Count: 1" }).waitFor();
     await page.getByText("Selected 1").waitFor();
+    await page.getByText("9007199254740993 (bigint)", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Add and report error" }).click();
+    await page.getByText("cart update failed", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Store 3" }).waitFor();
+    await page.getByRole("button", { name: "Count: 3" }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.__vooyaInitialCart.observedCounts), [0, 1, 3]);
+
+    await page.getByRole("button", { name: "Unmount cart" }).click();
+    await page.getByRole("button", { name: "Mount cart", exact: true }).click();
+    await page.getByTestId("disposed-carts").filter({ hasText: /^1$/ }).waitFor();
+    assert.equal(await page.evaluate(() => window.__vooyaInitialCart.addWithReceipt(99)), undefined);
+    await page.getByRole("button", { name: "Store 0" }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.__vooyaInitialCart.observedCounts), [0, 1, 3]);
     if (errors.length > 0) throw new Error(`Rust-file Solid fixture had browser errors:\n${errors.join("\n")}`);
   } finally {
     try {
