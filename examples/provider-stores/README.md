@@ -57,6 +57,18 @@ configuration shared by all five paths remain open.
 
 ## Use your own C, C++ or Zig counter in an app
 
+For source imports, install the [local Vite plugin](../freestanding-vite/README.md).
+It compiles your source and includes the counter binding in the tarball:
+
+```ts
+import url from "./counter.c?vooya-wasm";
+import { createFreestandingCounter } from "@vooya-labs/freestanding-vite/counter";
+
+export const createMyStore = () => createFreestandingCounter(url);
+```
+
+### Use a prebuilt module without the plugin
+
 Copy `contract.ts`, `store.ts` and `native/from-wasm.ts` into the same
 directory structure in your Vite app. Compile your source to a freestanding
 WASM file and import its URL. The three checked-in native sources are small

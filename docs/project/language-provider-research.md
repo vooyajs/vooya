@@ -17,6 +17,11 @@ field-level runtime checks across all five loaders. Automatic guest binding
 generation, portable cross-language calls, Emscripten workers and a public
 provider registry remain open. Published npm support remains Rust-only.
 
+The local `examples/freestanding-vite` package also compiles an application's
+own C, C++ or Zig translation unit through a `?vooya-wasm` import. The result
+is a WASM asset URL. The host can instantiate its own exports or use the example
+counter binding. Run `npm run test:freestanding-vite` for the packed consumer.
+
 ### Measured counter costs
 
 After building the example, run `node tests/provider-store-costs.mjs`.
@@ -150,6 +155,12 @@ implementation; the current compatibility facade is an intermediate step toward
 that boundary.
 
 ## Go Experiment
+
+The [experimental Go provider](https://github.com/vooyajs/vooya/blob/50498ab0cd97d4e7fe2958b7be803e0cc967ac3d/packages/provider-go/README.md)
+has a separate checkout. It runs a standard Go package in a browser Worker
+and exposes asynchronous actions through Vue, React, Solid and Svelte.
+Its fixture uses Go's `math/big` and has packed consumers for Vite 7 and 8.
+The five-language comparison above uses a synchronous Store contract.
 
 Go is a useful next experiment because it challenges Rust's loading assumptions.
 Start with the standard Go compiler and a browser `js/wasm` target. The official

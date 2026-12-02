@@ -58,6 +58,7 @@
     "test:rust-react": "node tests/rust-react-source.mjs",
     "build:provider-stores": "node examples/provider-stores/build.mjs",
     "dev:provider-stores": "vite examples/provider-stores",
+    "test:freestanding-vite": "node tests/freestanding-vite-consumer.mjs 7 && node tests/freestanding-vite-consumer.mjs 8",
     "test:provider-stores": "tsc -p examples/provider-stores/tsconfig.json && node tests/provider-stores.mjs",
     "test:rust-domain-events": "node tests/rust-store-domain-events.mjs",
     "test:rust-type-identity": "npm run build:core && node tests/rust-type-identity.mjs",

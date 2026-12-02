@@ -1,6 +1,6 @@
-import { readCounterDelta, readCounterSnapshot, sameSnapshot, type CounterDelta, type CounterSnapshot } from "./contract";
+import { readCounterDelta, readCounterSnapshot, sameSnapshot, type CounterDelta, type CounterSnapshot } from "./contract.js";
 
-export type { CounterSnapshot } from "./contract";
+export type { CounterSnapshot } from "./contract.js";
 
 export interface CounterBackend {
   read(): CounterSnapshot;

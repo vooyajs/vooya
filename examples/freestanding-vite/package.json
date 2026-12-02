@@ -1,0 +1,21 @@
+{
+  "name": "@vooya-labs/freestanding-vite",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Experimental Vite source imports for freestanding C, C++ and Zig WebAssembly",
+  "type": "module",
+  "license": "MIT OR Apache-2.0",
+  "files": ["dist", "client.d.ts", "LICENSE-MIT", "LICENSE-APACHE"],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./client": { "types": "./client.d.ts" },
+    "./counter": { "types": "./dist/counter/counter.d.ts", "import": "./dist/counter/counter.js" }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.counter.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": { "vite": ">=7 <9" },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "~5.5.4", "vite": "^7.0.0" }
+}

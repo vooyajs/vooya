@@ -47,6 +47,9 @@ Try the [Store examples](examples/provider-stores/README.md) for standard Go,
 TinyGo, C, C++, and Zig. Each compiles to WASM and runs in Vue and React
 through Vite. Their local loaders and build scripts demonstrate one Store
 contract. Rust remains the published source-authoring path.
+For a Vite app with its own C, C++ or Zig source, the
+[freestanding plugin](examples/freestanding-vite/README.md) compiles a
+`?vooya-wasm` import and returns the module's URL.
 Asterisks mark experimental integrations and ellipses indicate future additions. See the compatibility matrix below for supported
 combinations. Read the
 [architecture rationale](https://vooyajs.com/rfcs/0008-layer-boundary-and-roadmap)

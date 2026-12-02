@@ -1,4 +1,4 @@
-import type { CounterBackend } from "../store";
+import type { CounterBackend } from "../store.js";
 
 const modules = new Map<string, Promise<WebAssembly.Module>>();
 const utf8 = new TextDecoder("utf-8", { fatal: true });

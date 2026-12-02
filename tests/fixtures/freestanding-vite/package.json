@@ -1,0 +1,9 @@
+{
+  "name": "freestanding-wasm-consumer",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "typescript": "~5.5.4",
+    "vite": "7.3.8"
+  }
+}
