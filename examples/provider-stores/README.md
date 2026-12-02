@@ -55,6 +55,26 @@ The producer configuration belongs to this example. Guest-authored UI
 components, generated bindings for arbitrary types and a public compiler
 configuration shared by all five paths remain open.
 
+## Use your own C, C++ or Zig counter in an app
+
+Copy `contract.ts`, `store.ts` and `native/from-wasm.ts` into the same
+directory structure in your Vite app. Compile your source to a freestanding
+WASM file and import its URL. The three checked-in native sources are small
+implementations of the five required exports in `native/build.mjs`.
+
+```ts
+import counterUrl from "./my-counter.wasm?url";
+import { loadFreestandingCounter } from "./native/from-wasm";
+import { createCounter } from "./store";
+
+export const createMyStore = () => createCounter(() => loadFreestandingCounter(counterUrl));
+```
+
+Pass `createMyStore` to Vue's `useVooyaStore(createMyStore, { disposeOnUnmount: true })`
+or React's `useVooyaStore(createMyStore, undefined)`. This path takes a URL
+you supply and only needs your own WASM at runtime. The example selector,
+its compilers and the other four guests are optional for this consumer.
+
 ## Verify a prebuilt consumer
 
 ```sh

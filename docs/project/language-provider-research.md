@@ -20,7 +20,7 @@ provider registry remain open. Published npm support remains Rust-only.
 ### Measured counter costs
 
 After building the example, run `node tests/provider-store-costs.mjs`.
-On macOS arm64 with Chromium 151.0.7922.34, Node 26.14.0, Go 1.26.2,
+At source revision `ddb63c1e` on macOS arm64 with Chromium 151.0.7922.34, Node 26.14.0, Go 1.26.2,
 TinyGo 0.45.0 and Zig 0.15.2, nine fresh browser contexts per language gave
 the following medians. Readiness starts with the first factory call on
 localhost and includes loading the lazy JS and WASM. Each update cycle

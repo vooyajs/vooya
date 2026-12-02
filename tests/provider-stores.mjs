@@ -27,6 +27,7 @@ function prepareConsumer() {
     cpSync(join(example, provider, "loader.ts"), join(clean, provider, "loader.ts"));
     cpSync(join(example, provider, "generated"), join(clean, provider, "generated"), { recursive: true });
   }
+  cpSync(join(example, "native/from-wasm.ts"), join(clean, "native/from-wasm.ts"));
   const dependencies = {};
   for (const name of ["vue", "react", "react-dom", "vite"]) {
     dependencies[name] = JSON.parse(readFileSync(join(repo, "node_modules", name, "package.json"), "utf8")).version;
