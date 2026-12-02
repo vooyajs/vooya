@@ -80,9 +80,10 @@ output asset names, owning chunks, and the chunks' static/dynamic import edges.
 Use this together with browser request records to detect payload regressions;
 raw WASM size alone is not a startup-time benchmark.
 
-`npm run test:rust-artifacts` installs fresh package tarballs and checks a light
-Store and a Bevy ECS Store on Vite 7 and 8: strict generated types, independent Cargo inputs,
-production lazy requests and initialization, route disposal/remount, development
-rebuild isolation, authored diagnostics and recovery. This does not establish a
-published precompiled component format or multi-artifact support in other
-bundlers. The existing single-artifact path remains unchanged.
+`npm run test:rust-artifacts` checks packed Vue and React consumers on Vite 7
+and 8 with a light Store and a Bevy ECS Store. It verifies generated types,
+independent Cargo inputs, lazy requests, disposal and remount, development
+rebuild isolation, and error recovery. Isolated artifacts for Solid and
+Svelte remain unverified. `npm run test:rust-bundlers` verifies the
+`rust.artifacts` rejection in packed Webpack and Rspack consumers and exercises
+both bundlers' single-artifact paths.

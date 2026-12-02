@@ -147,8 +147,8 @@ consumer should infer a registry, SSR or non-Vite support claim from them.
 
 | Capability | Tested boundary | Evidence | Exclusions |
 | --- | --- | --- | --- |
-| Typed synchronous Store action results | Vue/React Vite 7 Rust-file consumers return supported owned values and generate precise result declarations; a mutation may publish before an action reports an error | `npm run test:rust-vue`; `npm run test:rust-react`; `node tests/adapter-store-types.mjs` | Async actions, typed domain notifications, automatic rollback, Solid/Svelte browser result evidence and published registry packages |
-| Opt-in isolated Rust/WASM artifacts | Vite 7 and 8 packed source consumers lazily load independent light/heavy groups, retain isolated type graphs, preserve a successful sibling after another group fails, and dispose/remount instances | `npm run test:rust-artifacts` | Webpack/Rspack, SSR/server-rendered Rust DOM, precompiled component products, arbitrary artifact graphs, state-preserving HMR and published registry packages |
+| Typed synchronous Store action results | Vue, React, Solid, and Svelte Vite 7 Rust-file consumers verify owned return values and generated declarations. A mutation may publish before an action reports an error. | `npm run test:rust-vue`, `npm run test:rust-react`, `npm run test:rust-solid`, `npm run test:rust-svelte` | Async actions, typed domain notifications, automatic rollback, and published registry packages |
+| Opt-in isolated Rust/WASM artifacts | Packed Vue and React consumers on Vite 7/8 verify lazy light/heavy groups, isolated types, failure recovery, and disposal/remount. Packed Webpack and Rspack consumers verify the Vite-only rejection. | `npm run test:rust-artifacts`, `npm run test:rust-bundlers` | Solid and Svelte artifact groups are unverified. SSR, precompiled packages, state-preserving HMR, and published registry packages remain outside this evidence. |
 
 ## 0.2 alpha SSR additions
 

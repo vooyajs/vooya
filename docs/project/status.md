@@ -20,11 +20,13 @@ contract. The batch does not add async actions or typed Store domain events.
   generated result declarations, supported owned return values, successful
   values and mutation-then-error behavior through `npm run test:rust-vue` and
   `npm run test:rust-react`. An action may publish a changed snapshot before it
-  reports an error; Vooya does not roll that mutation back automatically. Solid
-  and Svelte typed-result browser evidence is not yet established.
+  reports an error; Vooya does not roll that mutation back automatically.
+  `npm run test:rust-solid` and `npm run test:rust-svelte` verify typed results
+  and precise `bigint` delivery in Vite 7, including snapshot changes before
+  an action reports an error and cleanup after unmount.
 - **Independent Rust/WASM artifacts:** `npm run test:rust-artifacts` runs Vite
-  7 and 8 packed source consumers with a light initial group and a lazily loaded
-  second group. It verifies separate type graphs, lazy asset loading, a failed
+  7 and 8 packed Vue and React consumers with a light initial group and a lazily
+  loaded second group. It verifies separate type graphs, lazy asset loading, a failed
   group preserving a live sibling, and disposal/remount. This is Vite-only
   current-source evidence, not a registry release, SSR/server-Rust rendering,
   precompiled component product, state-preserving HMR or arbitrary artifact
@@ -242,14 +244,11 @@ the bounded source-authoring setup in [#129](https://github.com/vooyajs/vooya/is
 It is optional and does not remove host SDK requirements; beta users continue
 using their system Rust/WASM tools.
 
-1. Extend the existing `rsx!` conditional/keyed rendering and owned cleanup
-   with evidence from more real component use cases.
-2. Define state-preserving HMR semantics.
-3. Extend the shipped owned struct/unit-enum declarations and scoped-name
-   lookup where real consumers need richer Rust type resolution; recursive and
-   borrowed values still require an ownership design.
-4. Expand browser and framework coverage beyond the named fixtures. The existing
-   Vue 3.6/Vapor smoke remains experimental; it does not establish full support.
+The release work for the current browser line focuses on the named Rust
+source-authoring paths and their clean-consumer checks. Features such as
+state-preserving HMR, broader provider languages, and new bundler integrations
+remain research topics in the [architecture roadmap](../rfcs/0008-layer-boundary-and-roadmap.md).
+The [known limitations](./known-limitations.md) page records the current boundary.
 
 The benchmark result remains deliberately modest: the first 100,000-row case
 showed approximate parity with its Vue baseline. See the

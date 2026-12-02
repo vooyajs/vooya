@@ -57,5 +57,7 @@ async function openSimulation() {
 
 生产输出 `vooya-artifacts.json`，记录每个 WASM 的原始字节数、输出文件、所属 chunk，
 以及静态/动态导入关系。结合浏览器网络记录检查体积退化，不将字节数当成性能结论。
-`npm run test:rust-artifacts` 在 Vite 7/8 上从干净 tarball 安装，验证轻 Store 和 Bevy ECS Store 的类型、
-加载/初始化、销毁重建、独立开发重建与失败恢复。这不定义新的预编译组件包格式。
+`npm run test:rust-artifacts` 在 Vite 7/8 的 Vue 和 React 独立 tarball 消费者中，
+验证轻 Store 和 Bevy ECS Store 的类型、按需加载、销毁重建、独立编译与失败恢复。
+Solid 和 Svelte 的分组产物尚待验证。`npm run test:rust-bundlers` 验证 Webpack 和
+Rspack 对 `rust.artifacts` 的拒绝诊断及两者的单产物路径。
