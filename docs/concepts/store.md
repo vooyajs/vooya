@@ -131,11 +131,10 @@ snapshot stays `unknown` unless the output conversion supplies metadata. See the
 | Action | Host → Rust | Run a declared synchronous state transition | Arguments and successful results use owned ABI v1; async actions are not supported |
 | Dispose | Host → Rust | Release listeners and owned resources | The owner must call it for shared instances |
 
-The Rust runtime has internal domain-listener helpers, but they are not exposed
-through generated Store schema, bindings, `useName()`, or TypeScript
-declarations. An adapter-specific `onNotify` option for a custom store factory
-is likewise not a typed generated Store event channel and is not portable across
-the first-party adapters.
+Typed domain notifications remain outside the generated Store contract.
+Custom Store factories can use adapter-specific `onNotify` callbacks for
+untyped notifications in React, Solid, Svelte, and current Vue source.
+See the [adapter API reference](../reference/api.md) for each factory signature.
 
 Stores are instance-scoped by default. A component or host service may own one
 store, or several consumers may share one when a separate owner controls its

@@ -20,6 +20,13 @@ export interface VooyaStoreOptions {
   disposeOnUnmount?: boolean;
   /** Receive store creation, attachment, and notification snapshot failures. */
   onError?: (cause: unknown) => void;
+  /** Receive notifications emitted by a custom store factory. */
+  onNotify?: (name: string, payload: unknown) => void;
+}
+
+export interface VooyaStoreFactoryOptions {
+  /** Deliver a custom notification while the Vue consumer is active. */
+  onNotify: (name: string, payload: unknown) => void;
 }
 
 /** @deprecated Use VooyaStoreOptions. */
@@ -27,7 +34,11 @@ export type UseVooyaStoreOptions = VooyaStoreOptions;
 export type VooyaStoreSource<TSnapshot = unknown> =
   | VooyaStore<TSnapshot>
   | PromiseLike<VooyaStore<TSnapshot>>
-  | (() => VooyaStore<TSnapshot> | PromiseLike<VooyaStore<TSnapshot>>);
+  | (() => VooyaStore<TSnapshot> | PromiseLike<VooyaStore<TSnapshot>>)
+  | ((
+    props?: undefined,
+    options?: VooyaStoreFactoryOptions,
+  ) => VooyaStore<TSnapshot> | PromiseLike<VooyaStore<TSnapshot>>);
 
 export interface VooyaStoreBridge<TStore extends VooyaStore<unknown>> {
   name: string;
@@ -134,7 +145,13 @@ export function useVooyaStore<TSnapshot>(
     if (failed) return;
     if (lazy || pending) {
       const resolved = typeof source === "function"
-        ? Promise.resolve().then(source)
+        ? Promise.resolve().then(options.onNotify
+          ? () => source(undefined, {
+            onNotify(name, payload) {
+              if (active) options.onNotify?.(name, payload);
+            },
+          })
+          : source)
         : Promise.resolve(source);
       resolved.then(attach, fail);
     } else {

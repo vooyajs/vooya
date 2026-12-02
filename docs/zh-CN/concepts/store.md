@@ -147,9 +147,9 @@ Vue、React、Solid 和 Svelte 的生成入口保持同一组名称与字段；�
 - 声明的同步 action：执行 Rust 拥有的状态转换；参数和成功返回值使用 owned ABI v1；
 - `dispose()`：释放订阅、listener 和其他由实例拥有的资源。
 
-Rust runtime 内部存在领域 listener helper，但当前不会写入 generated Store schema、
-binding、`useName()` 或 TypeScript declaration。custom factory 的 adapter `onNotify`
-也不是跨 adapter 的类型化 generated Store event channel。
+生成的 Store 契约暂未包含类型化的领域通知。React、Solid、Svelte 和未发布的 Vue 源码支持
+自定义 Store 工厂通过 `onNotify` 发送无类型通知。各适配器的工厂签名见
+[API 参考](../reference/api.md)。
 
 生成 action 现在保留成功返回值：`()` 返回 `undefined`，`Result<T, JsValue>` 成功时返回
 `T`、失败时抛出错误。支持 `Result`、`std::result::Result`、`core::result::Result`

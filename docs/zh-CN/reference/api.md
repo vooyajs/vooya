@@ -76,10 +76,15 @@ Vue 可直接接收生成 factory 的 Promise；React、Solid 和 Svelte 接收 
 
 | 导出/参数 | 类型/取值 | 默认值 | 何时使用 | 当前边界/最小例子 |
 | --- | --- | --- | --- | --- |
-| `useVooyaStore` | `(store \| PromiseLike<store>, options?)` | — | 自定义集成或共享实例的生命周期管理 | Vue `>=3.5.2 <4`；不是普通用户的主入口 |
-| `source` | `VooyaStore \| PromiseLike<VooyaStore>` | 必填 | 传入 instance 或 generated async store | 组件先 unmount 时会 dispose late instance |
+| `useVooyaStore` | `(source, options?)` | — | 自定义集成或共享实例的生命周期管理 | Vue `>=3.5.2 <4`；普通应用优先使用生成的 hook |
+| `source` | `VooyaStore \| PromiseLike<VooyaStore> \| factory` | 必填 | 传入 Store 实例、Promise 或惰性工厂 | 工厂在挂载后运行；若实例在组件卸载后才就绪，适配器会释放该实例 |
 | `disposeOnUnmount` | `boolean` | `false` | 让当前组件拥有 disposal | instance-scoped store 通常设为 `true` |
 | `onError` | `(cause: unknown) => void` | — | 接收创建、绑定和通知时的快照读取失败 | 不负责 retry 或隐藏 action error |
+| `onNotify` | `(name: string, payload: unknown) => void` | — | 接收自定义工厂发出的通知 | 未发布源码支持；组件卸载或调用 `unsubscribe()` 后停止投递 |
+
+在未发布源码中，指定 `onNotify` 后，Vue 以 `(undefined, { onNotify })` 调用工厂。
+工厂可以调用 `options?.onNotify(name, payload)`，并自行定义载荷格式。已有的零参数工厂
+可以继续使用。生成的 Store hook 提供状态和已声明的 action。
 
 `useVooyaStore` 是适配器层 API，不是普通用户的跨框架 Store 入口，也不是 Vapor 专属
 API。它适合共享实例、自定义集成和 adapter 作者。返回 `{ snapshot, dispatch,

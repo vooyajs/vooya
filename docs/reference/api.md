@@ -84,10 +84,16 @@ and infer the snapshot and declared actions from its Store type. Prefer generate
 
 | Export / parameter | Type / values | Default | When to use | Current boundary / minimal example |
 | --- | --- | --- | --- | --- |
-| `useVooyaStore` | `(store \| PromiseLike<store>, options?)` | — | Custom integration or shared-instance ownership | Vue `>=3.5.2 <4`; not the primary generated hook |
-| `source` | `VooyaStore \| PromiseLike<VooyaStore>` | required | Pass an instance or generated async store factory | The late instance is disposed if the component unmounts first |
+| `useVooyaStore` | `(source, options?)` | — | Custom integration or shared-instance ownership | Vue `>=3.5.2 <4`; generated hooks are the primary Store API |
+| `source` | `VooyaStore \| PromiseLike<VooyaStore> \| factory` | required | Pass a Store, a pending Store, or a lazy factory | Factories run after mount. The late instance is disposed if the component unmounts first |
 | `disposeOnUnmount` | `boolean` | `false` | Give this component ownership of disposal | Use `true` for an instance-scoped store; shared stores need an explicit owner |
 | `onError` | `(cause: unknown) => void` | — | Receive creation, attachment, and notification snapshot failures | It does not retry or hide action errors |
+| `onNotify` | `(name: string, payload: unknown) => void` | — | Observe notifications from a custom factory | Available in unreleased source; delivery stops after unmount or `unsubscribe()` |
+
+In current source, when the consumer sets `onNotify`, Vue calls the factory
+with `(undefined, { onNotify })`. The factory can call `options?.onNotify(name,
+payload)` and defines the payload contract. Existing zero-argument factories
+continue to work. Generated Store hooks expose state and declared actions.
 
 `useVooyaStore` is an adapter-level API, not the primary cross-framework Store
 entry point and not Vapor-only. This section shows the Vue signature; the other

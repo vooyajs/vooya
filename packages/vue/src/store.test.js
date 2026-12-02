@@ -100,6 +100,52 @@ test("useVooyaStore does not report a late factory failure after unmount", async
   dom.window.close();
 });
 
+test("useVooyaStore forwards custom factory notifications while mounted", async () => {
+  const dom = new JSDOM("<div id='app'></div>");
+  for (const key of ["window", "document", "Node", "Element", "HTMLElement", "SVGElement"]) {
+    globalThis[key] = dom.window[key];
+  }
+  const { createApp, h } = await import("vue");
+  const { useVooyaStore } = await import("../dist/index.js");
+
+  const notifications = [];
+  const factoryProps = [];
+  const legacyCalls = [];
+  let factoryOptions;
+  const store = {
+    getSnapshot: () => 0,
+    subscribe: () => () => {},
+    dispose() {},
+  };
+  const app = createApp({ setup() {
+    useVooyaStore(function (configuration = "default") {
+      legacyCalls.push([configuration, arguments.length]);
+      return store;
+    });
+    useVooyaStore((props, options) => {
+      factoryProps.push(props);
+      factoryOptions = options;
+      return store;
+    }, { onNotify: (...args) => notifications.push(args) });
+    return () => h("span");
+  } });
+  app.mount(dom.window.document.querySelector("#app"));
+  const payload = { id: 17 };
+  try {
+    await new Promise(setImmediate);
+    assert.deepEqual(legacyCalls, [["default", 1]]);
+    assert.deepEqual(factoryProps, [undefined]);
+    assert.equal(typeof factoryOptions?.onNotify, "function");
+    factoryOptions.onNotify("saved", payload);
+    assert.deepEqual(notifications, [["saved", payload]]);
+  } finally {
+    app.unmount();
+    dom.window.close();
+  }
+  factoryOptions.onNotify("late", 1);
+  assert.deepEqual(notifications, [["saved", payload]]);
+});
+
 test("optional Boolean props preserve absence, null and explicit defaults", async () => {
   const dom = new JSDOM("<div id='app'></div>");
   globalThis.window = dom.window;
