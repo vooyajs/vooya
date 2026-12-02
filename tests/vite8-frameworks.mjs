@@ -1,16 +1,19 @@
-// Install each host outside the workspace's Vite 7 dependency graph.
+// Install each host in its own project outside the workspace.
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const target = process.argv[2] ?? "vite8";
-if (!["vite8", "vite-plus"].includes(target)) throw new Error(`Unknown target: ${target}`);
+if (!["vite7", "vite8", "vite-plus"].includes(target)) throw new Error(`Unknown target: ${target}`);
 const plus = target === "vite-plus";
-const label = plus ? "Vite+ 0.2.9" : "Vite 8.2.1";
-const frameworks = ["vue", "react", "solid", "svelte"];
+const vite7 = target === "vite7";
+const viteVersion = vite7 ? "7.3.6" : "8.2.1";
+const label = plus ? "Vite+ 0.2.9" : `Vite ${viteVersion}`;
+const frameworks = vite7 ? ["solid", "svelte"] : ["vue", "react", "solid", "svelte"];
 const temporary = mkdtempSync(resolve(tmpdir(), `vooya-${target}-frameworks-`));
 try {
   mkdirSync(resolve(temporary, "packages"));
@@ -24,9 +27,9 @@ try {
     cpSync(resolve(root, `tests/fixtures/rust-${framework}`), project, { recursive: true, filter: (path) => !["node_modules", ".vooya", "dist"].includes(path.split(/[\\/]/).at(-1)) });
     const path = resolve(project, "package.json");
     const manifest = JSON.parse(readFileSync(path, "utf8"));
-    manifest.devDependencies.vite = plus ? "npm:@voidzero-dev/vite-plus-core@0.2.9" : "8.2.1";
+    manifest.devDependencies.vite = plus ? "npm:@voidzero-dev/vite-plus-core@0.2.9" : viteVersion;
     manifest.devDependencies.typescript ??= "~5.5.4";
-    if (framework === "svelte") manifest.devDependencies["@sveltejs/vite-plugin-svelte"] = "7.1.2";
+    if (framework === "svelte" && !vite7) manifest.devDependencies["@sveltejs/vite-plugin-svelte"] = "7.1.2";
     if (framework === "react") manifest.devDependencies["@types/react"] = "^19.0.0";
     if (plus) {
       manifest.devDependencies["vite-plus"] = "0.2.9";
@@ -37,7 +40,15 @@ try {
     }
     writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
     run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", ...[...common, framework].map((name) => packages.get(name))], project);
-    run(process.execPath, ["--input-type=module", "-e", 'import { version } from "vite"; if (!version.startsWith("8.")) throw new Error(`Expected Vite 8 core, received ${version}`); console.log(`Installed Vite core: ${version}`);'], project);
+    const installed = name => JSON.parse(readFileSync(resolve(project, "node_modules", name, "package.json"), "utf8")).version;
+    assert.equal(installed("vite").split(".")[0], vite7 ? "7" : "8");
+    const names = [...common, framework].map(name => "@vooya/" + name);
+    for (const name of names) {
+      assert.equal(realpathSync(resolve(project, "node_modules", name)), resolve(realpathSync(project), "node_modules", name));
+    }
+    const host = framework === "solid" ? "solid-js" : framework;
+    const tools = ["rustc", "wasm-bindgen"].map(name => run(name, ["--version"], project, {}, true).trim());
+    console.log([`Node ${process.version}`, ...["vite", host, ...names].map(name => `${name} ${installed(name)}`), ...tools].join(", "));
     const environment = { VOOYA_RUST_FIXTURE_ROOT: project, ...(plus ? { VOOYA_VITE_PLUS: "1" } : {}) };
     run(process.execPath, [resolve(root, `tests/rust-${framework}-source.mjs`)], root, environment);
     verifyDeclarations(project, framework);
@@ -74,7 +85,7 @@ void Counter;
 }
 
 function run(command, args, cwd, env = {}, capture = false) {
-  const result = spawnSync(command, args, { cwd, env: { ...process.env, ...env }, encoding: "utf8", stdio: capture ? "pipe" : "inherit", shell: process.platform === "win32" });
+  const result = spawnSync(command, args, { cwd, env: { ...process.env, NODE_PATH: "", ...env }, encoding: "utf8", stdio: capture ? "pipe" : "inherit", shell: process.platform === "win32" });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed: ${result.stderr ?? result.status}`);
   return result.stdout;

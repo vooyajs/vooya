@@ -31,7 +31,7 @@ release decision.
 | --- | --- | --- |
 | Vue 3 and React 19 through Vite | **Supported** | These are the primary named Rust-file Component and Store paths. See the [framework matrix](./compatibility.md#beta-framework-capabilities). |
 | Solid 1.9 and Svelte 5 through Vite | **Experimental** | Named Vite/Chromium fixtures exist, but clean packed/registry-consumer evidence is narrower. |
-| Rspack/Rsbuild and Webpack 5 | **Supported** | Vue/React Rust-file paths have named alpha source-tarball acceptance. Exact version, browser and framework limits remain in the [bundler matrix](./compatibility.md#supported-rust-file-bundlers). |
+| Rspack/Rsbuild and Webpack 5 | **Supported** | Vue/React Rust-file paths have source-tarball acceptance and separate exact-registry production checks for Webpack and Rspack. Exact version, browser and framework limits remain in the [bundler matrix](./compatibility.md#supported-rust-file-bundlers). |
 | Vite+, Vue Vapor and Octane | **Experimental** | Each has a named, narrower fixture. Octane remains private and outside the public release graph. |
 | Rollup, Turbopack, Webpack 4 and unlisted bundlers | **Not supported** | Turbopack has a documented loader-boundary reproduction, not a source-authoring integration. |
 
@@ -40,7 +40,7 @@ release decision.
 | Boundary | Status | What this means |
 | --- | --- | --- |
 | Named Chromium fixtures | **Supported** | Browser claims apply only to the named framework, bundler and fixture combinations. |
-| Firefox | **Experimental** | Evidence is limited to the named Vue source path. |
+| Firefox | **Experimental** | Packed Vite Vue/React Rust-file production consumers and the React development recovery fixture have [Firefox evidence](./compatibility.md#firefox-rust-file-acceptance). |
 | Safari, mobile browsers and WebViews | **Not supported** | No general compatibility claim exists. |
 | Electron and Tauri | **Research** | They are host environments requiring named product evidence, not alternate Vooya runtimes. |
 

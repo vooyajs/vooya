@@ -14,7 +14,7 @@ try {
   for (const { manifest } of packages) {
     run(npm, ["pack", "--workspace", manifest.name, "--pack-destination", directory, "--ignore-scripts", "--json"]);
   }
-  run(process.execPath, [resolve(root, "tests/registry-consumer.mjs"), "--pack-dir", directory, "--expected-root", root, "--tag", channel]);
+  run(process.execPath, [resolve(root, "tests/registry-consumer.mjs"), ...process.argv.slice(2), "--pack-dir", directory, "--expected-root", root, "--tag", channel]);
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }

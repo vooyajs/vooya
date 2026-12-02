@@ -13,6 +13,7 @@ pub trait CounterEvents {
 }
 
 #[voo::component]
+#[voo::style("./Counter.css", scoped)]
 pub fn Counter(
     view: &voo::View,
     props: CounterProps,

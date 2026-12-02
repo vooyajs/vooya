@@ -29,6 +29,17 @@ test("independent alpha.12/alpha.13 packages form a valid registry release for b
   for (const framework of ["vue", "react"]) verifyRegistryLockfile(consumer(snapshot, framework), framework, snapshot);
 });
 
+test("an alternate bundler must be locked from its snapshot without installing Vite", () => {
+  const snapshot = release();
+  const original = snapshot["@vooya/vite"];
+  snapshot["@vooya/webpack"] = { ...original, name: "@vooya/webpack", dist: { tarball: original.dist.tarball.replaceAll("vite", "webpack") } };
+  const lock = consumer(snapshot);
+  delete lock.packages["node_modules/@vooya/vite"];
+  assert.throws(() => verifyRegistryLockfile(lock, "vue", snapshot, "webpack"), /missing snapshot packages: @vooya\/webpack/);
+  lock.packages["node_modules/@vooya/webpack"] = { version: original.version, resolved: snapshot["@vooya/webpack"].dist.tarball };
+  verifyRegistryLockfile(lock, "vue", snapshot, "webpack");
+});
+
 test("a stale tag or missing package cannot satisfy a release snapshot", () => {
   const stale = release();
   stale["@vooya/build-core"]["dist-tags"].alpha = "0.1.0-alpha.12";

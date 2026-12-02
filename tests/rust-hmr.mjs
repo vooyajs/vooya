@@ -3,16 +3,18 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, firefox } from "playwright";
 import { startDevServer, stopDevServer } from "./helpers/dev-server.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
-const fixture = resolve(repositoryRoot, "tests/fixtures/rust-vue");
+
 const temporaryRoot = mkdtempSync(resolve(tmpdir(), "vooya-rust-hmr-"));
 const project = process.env.VOOYA_RUST_FIXTURE_ROOT ?? resolve(temporaryRoot, "app");
 const port = await availablePort();
 const vite = resolve(process.env.VOOYA_RUST_FIXTURE_ROOT ?? repositoryRoot, process.env.VOOYA_VITE_PLUS ? "node_modules/vite-plus/bin/vp" : "node_modules/vite/bin/vite.js");
 const framework = process.argv[2] ?? "vue";
+const fixture = resolve(repositoryRoot, `tests/fixtures/rust-${framework}`);
+const engine = process.argv.includes("--firefox") ? firefox : chromium;
 let output = "";
 let server;
 let browser;
@@ -20,7 +22,7 @@ const originalSources = new Map();
 
 try {
   if (!process.env.VOOYA_RUST_FIXTURE_ROOT) {
-    cpSync(fixture, project, { recursive: true });
+    cpSync(fixture, project, { recursive: true, filter: path => ![".vooya", "dist", "node_modules"].includes(path.split(/[\\/]/).at(-1)) });
     symlinkSync(resolve(repositoryRoot, "node_modules"), resolve(project, "node_modules"), "dir");
   }
   const extension = { vue: "vue", react: "jsx", solid: "jsx", svelte: "svelte", octane: "tsx" }[framework];
@@ -35,7 +37,7 @@ try {
   server.stdout.on("data", collectOutput);
   server.stderr.on("data", collectOutput);
   await waitForServer(`http://127.0.0.1:${port}`);
-  browser = await chromium.launch();
+  browser = await engine.launch();
   const page = await browser.newPage();
   const unexpectedErrors = [];
   page.on("pageerror", (error) => unexpectedErrors.push(error.message));
@@ -80,7 +82,7 @@ try {
   writeFileSync(hostPath, host.replace("Selected ", "Host updated "));
   await page.getByText(/^Host updated /).first().waitFor();
   if (unexpectedErrors.length) throw new Error(`Unexpected browser errors: ${unexpectedErrors.join("\n")}`);
-  console.log(`Verified ${framework} Rust-file HMR rebuild, failure recovery, rapid-save coalescing, host edits, and full reload.`);
+  console.log(`Verified ${framework} Rust-file HMR in ${engine.name()} rebuild, failure recovery, rapid-save coalescing, host edits, and full reload.`);
 } finally {
   try {
     await browser?.close();

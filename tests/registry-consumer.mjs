@@ -5,13 +5,15 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, firefox } from "playwright";
 import { candidatePackages, consumerPackages, parseRegistryArguments, registryPackages, verifyPackedLockfile, verifyPackedSnapshot, verifyRegistryLockfile, verifyRegistrySnapshot } from "./helpers/registry-release-contract.mjs";
 
 // Registry mode installs only published npm packages. Packed mode is an explicit
 // prepublication rehearsal of the same consumer, with different provenance checks.
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
-const { expectedRoot, packDir, tag } = parseRegistryArguments(process.argv.slice(2), process.env);
+const args = process.argv.slice(2);
+const engine = args.includes("--firefox") ? firefox : chromium;
+const { expectedRoot, packDir, tag } = parseRegistryArguments(args.filter(arg => arg !== "--firefox"), process.env);
 const temporaryRoot = realpathSync(mkdtempSync(resolve(tmpdir(), "vooya-registry-consumer-")));
 
 try {
@@ -81,7 +83,7 @@ async function verifyConsumer(framework, versions, snapshot) {
     throw new Error(`${framework} consumer build did not emit the application WASM asset.`);
   }
   await verifyBrowser(project, framework);
-  console.log(`Verified ${packDir ? "packed candidate" : `npm ${tag}`} @vooya/${framework}@${versions[framework]} with @vooya/vite@${versions.vite}: doctor, strict types, Rust component/store build, Chromium interaction and unmount/remount.`);
+  console.log(`Verified ${packDir ? "packed candidate" : `npm ${tag}`} @vooya/${framework}@${versions[framework]} with @vooya/vite@${versions.vite}: doctor, strict types, Rust component/store build, ${engine.name()} interaction and unmount/remount.`);
 }
 
 async function verifyBrowser(project, framework) {
@@ -99,12 +101,15 @@ async function verifyBrowser(project, framework) {
   await new Promise((done, fail) => { server.once("error", fail); server.listen(0, "127.0.0.1", done); });
   let browser;
   try {
-    browser = await chromium.launch({ headless: true });
+    browser = await engine.launch({ headless: true });
     const page = await browser.newPage();
     page.setDefaultTimeout(15_000);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    const wasm = page.waitForResponse(response =>
+      new URL(response.url()).pathname.endsWith(".wasm") && response.ok() &&
+      response.headers()["content-type"] === "application/wasm");
     await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Count: 0", exact: true }).waitFor();
     await page.getByRole("button", { name: "Store 0", exact: true }).click();
@@ -126,6 +131,13 @@ async function verifyBrowser(project, framework) {
     await page.getByText("Selected 1", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Unmount", exact: true }).click();
     await page.getByTestId("island").waitFor({ state: "detached" });
+    await wasm;
+    if (engine === firefox) {
+      const version = name => JSON.parse(readFileSync(resolve(project, "node_modules", name, "package.json"), "utf8")).version;
+      const playwright = JSON.parse(readFileSync(resolve(repositoryRoot, "node_modules/playwright/package.json"), "utf8")).version;
+      console.log(`Firefox ${browser.version()}, Playwright ${playwright}, Node ${process.version}, Vite ${version("vite")}, ${framework} ${version(framework)}`);
+      console.log([["rustc", "--version"], ["wasm-bindgen", "--version"]].map(([bin, flag]) => capture(bin, [flag], project).trim()).join(", "));
+    }
     if (errors.length) throw new Error(`${framework} consumer browser errors:\n${errors.join("\n")}`);
   } finally {
     if (browser) await browser.close();

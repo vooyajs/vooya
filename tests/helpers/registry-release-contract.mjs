@@ -18,9 +18,9 @@ export const registryPackages = ["compiler", "core", "build-core", "vite", "vue"
 // edges, so historical releases do not require an unpublished package.
 export const candidatePackages = [...registryPackages, "provider-rust"];
 
-/** @param {Snapshot} snapshot @param {string} framework */
-export function consumerPackages(snapshot, framework) {
-  const required = new Set(["compiler", "core", "build-core", "vite", framework].map((name) => `@vooya/${name}`));
+/** @param {Snapshot} snapshot @param {string} framework @param {string} [bundler] */
+export function consumerPackages(snapshot, framework, bundler = "vite") {
+  const required = new Set(["compiler", "core", "build-core", bundler, framework].map((name) => `@vooya/${name}`));
   for (const name of required) {
     for (const field of dependencyFields) {
       for (const dependency of Object.keys(internalDependencies(snapshot[name] ?? {}, field))) required.add(dependency);
@@ -116,11 +116,11 @@ function verifySnapshot(snapshot, expectedManifests, verifySource) {
   return versions;
 }
 
-/** @param {Lockfile} lockfile @param {string} framework @param {Snapshot} snapshot */
-export function verifyRegistryLockfile(lockfile, framework, snapshot) {
+/** @param {Lockfile} lockfile @param {string} framework @param {Snapshot} snapshot @param {string} [bundler] */
+export function verifyRegistryLockfile(lockfile, framework, snapshot, bundler = "vite") {
   return verifyLockfile(lockfile, framework, snapshot, (entry, manifest) =>
     !entry.link && isRegistryUrl(entry.resolved) && entry.resolved === manifest.dist?.tarball
-      && (!manifest.dist?.integrity || entry.integrity === manifest.dist?.integrity), "snapshot npm tarball");
+      && (!manifest.dist?.integrity || entry.integrity === manifest.dist?.integrity), "snapshot npm tarball", bundler);
 }
 
 /** @param {Lockfile} lockfile @param {string} framework @param {Snapshot} snapshot @param {string} projectRoot */
@@ -136,9 +136,9 @@ export function verifyPackedLockfile(lockfile, framework, snapshot, projectRoot)
   }, "candidate tarball and integrity");
 }
 
-/** @param {Lockfile} lockfile @param {string} framework @param {Snapshot} snapshot @param {(entry: LockEntry, manifest: Manifest) => boolean} verifySource @param {string} description */
-function verifyLockfile(lockfile, framework, snapshot, verifySource, description) {
-  const required = new Set(consumerPackages(snapshot, framework));
+/** @param {Lockfile} lockfile @param {string} framework @param {Snapshot} snapshot @param {(entry: LockEntry, manifest: Manifest) => boolean} verifySource @param {string} description @param {string} [bundler] */
+function verifyLockfile(lockfile, framework, snapshot, verifySource, description, bundler = "vite") {
+  const required = new Set(consumerPackages(snapshot, framework, bundler));
   for (const [path, entry] of Object.entries(lockfile.packages ?? {})) {
     const match = path.match(/(?:^|\/)node_modules\/(@vooya\/[^/]+)$/);
     if (!match) continue;

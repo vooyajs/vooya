@@ -46,6 +46,11 @@ optional Boolean prop (`Option::None`, rather than `Some(false)`). Solid and
 Svelte already preserve those values; the React/Vue fixes do not imply those
 adapters were absent from earlier builds.
 
+`npm run test:vite7-experimental-frameworks` installs current-source tarballs
+in separate Vite 7.3.6 Solid and Svelte apps. It checks scoped CSS, Store and
+component lifecycle, declarations and recovery after a Rust error in Chromium.
+The verified framework versions were Solid 1.9.20 and Svelte 5.60.0.
+
 **Alpha source-fixture evidence:** `test:vite8-frameworks` installs Vue, React, Solid and
 Svelte in separate clean tarball consumers on Vite 8.2.1. It covers production
 Chromium interactions, strict generated declarations, development Rust edits,
@@ -113,12 +118,18 @@ These three acceptance commands run on pull requests in the integration
 compatibility workflow. Applications supply their normal framework transforms,
 HTML and CSS rules.
 
-These are fresh source-tarball consumers with Chromium coverage. Rslib 0.23.2
+For released packages, `npm run test:registry-rust-bundlers` installs the
+exact 0.2 alpha graph for each of Webpack 5.109.2 and Rspack 2.1.10 with
+Vue 3.5.30 and React 19.0.0. The four clean production consumers type-check,
+request JS/CSS/WASM at `/fixture/` and exercise scoped styles, props/events,
+Store updates and cleanup in Chromium. Development watch and recovery use the
+source-tarball commands above.
+
+Rslib 0.23.2
 has production-library-output evidence, not Store/library-consumer acceptance.
 Rspack path-dependency edits still require a development-server restart.
 Solid/Svelte on these bundlers, SSR/Next.js, hydration, Module Federation,
-state-preserving Rust HMR, and a separate exact-registry browser matrix for each
-bundler combination remain outside this supported contract. Wider OS/browser
+and state-preserving Rust HMR remain outside this supported contract. Wider OS/browser
 coverage is not inferred from the named fixtures.
 
 ## Why some implemented integrations remain experimental
@@ -168,10 +179,19 @@ Nuxt packed consumer covers WASM loading, props/events, independent Stores and
 route cleanup. The server renders host containers, not Rust component content.
 Next.js remains unverified. See the [SSR scope](./ssr-roadmap.md) for the API boundaries.
 
+## Firefox Rust-file acceptance
+
+`npm run test:rust-firefox` runs two independent packed consumers in Firefox.
+It checks WASM requests, scoped styles, props/events, Store updates and
+unmount/remount. The React development fixture also exercises StrictMode,
+Rust compile-error recovery and host edits. The local run used Firefox 153.0,
+Playwright 1.62.0, Vite 7.3.8 for the production consumers, Vue 3.5.46,
+React 19.3.1, Node 26.14.0, Rust 1.94.0 and wasm-bindgen 0.2.115.
+The Firefox workflow is available by manual dispatch.
+
 ## Not verified / not supported yet
 
-- WebKit/Safari and mobile browsers have no current compatibility claim. Firefox evidence is limited to the named Vue source
-  component path above.
+- WebKit/Safari and mobile browsers have no current compatibility claim.
 - Solid on Rspack/Webpack, or browsers other than the named Chromium
   fixture has no current compatibility claim.
 - Svelte 3/4, SvelteKit, Svelte SSR/hydration, and Svelte

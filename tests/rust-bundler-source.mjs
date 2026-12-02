@@ -1,4 +1,4 @@
-// Install packed public packages into independent applications: no workspace aliases.
+// Source tarballs and published registry archives use separate install paths.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
@@ -8,6 +8,10 @@ import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { verifyRegistryLockfile } from "./helpers/registry-release-contract.mjs";
+
+const registry = process.argv[2] === "--registry";
+if (process.argv.length > (registry ? 3 : 2)) throw new Error("Usage: node tests/rust-bundler-source.mjs [--registry]");
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const temporary = mkdtempSync(resolve(tmpdir(), "vooya-rust-bundlers-"));
@@ -20,7 +24,7 @@ const Island = { setup() {
   const selected = ref(-1);
   return () => h("section", [
     h(Counter, { count: state.value?.count ?? 0, onSelected: (value) => { selected.value = value; } }),
-    h("span", "Selected " + selected.value), h("button", { id: "add", onClick: () => add(1) }, "Add"),
+    h("output", { id: "disposed" }, state.value?.disposed_carts), h("span", "Selected " + selected.value), h("button", { id: "add", onClick: () => add(1) }, "Add"),
   ]);
 }};
 createApp({ setup() {
@@ -36,7 +40,7 @@ function Island() {
   const [selected, setSelected] = useState(-1);
   return h("section", null,
     h(Counter, { count: state?.count ?? 0, onSelected: setSelected }),
-    h("span", null, "Selected " + selected), h("button", { id: "add", onClick: () => add(1) }, "Add"));
+    h("output", { id: "disposed" }, state?.disposed_carts), h("span", null, "Selected " + selected), h("button", { id: "add", onClick: () => add(1) }, "Add"));
 }
 function App() {
   const [visible, setVisible] = useState(true);
@@ -44,22 +48,31 @@ function App() {
 }
 createRoot(document.getElementById("app")).render(h(App));`;
 try {
-  mkdirSync(resolve(temporary, "packages"));
-  const packed = packages.map((name) => pack(name));
+  const snapshot = registry ? await releaseSnapshot() : undefined;
+  const packed = [];
+  if (!registry) {
+    mkdirSync(resolve(temporary, "packages"));
+    packed.push(...packages.map((name) => pack(name)));
+  }
   for (const bundler of ["webpack", "rspack"]) {
     for (const framework of ["vue", "react"]) {
       const project = resolve(temporary, `${bundler}-${framework}`);
       prepare(project, bundler, framework);
-      run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", ...packed.filter((file) => !file.includes(`vooya-${bundler === "webpack" ? "rspack" : "webpack"}-`))], project);
-      if (framework === "vue") verifyArtifactRejection(project, bundler);
+      if (registry) {
+        installPublished(project, bundler, framework, snapshot);
+      } else {
+        run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", ...packed.filter((file) => !file.includes(`vooya-${bundler === "webpack" ? "rspack" : "webpack"}-`))], project);
+        if (framework === "vue") verifyArtifactRejection(project, bundler);
+      }
       run("npm", ["run", "build"], project);
       const declaration = readFileSync(resolve(project, ".vooya/types/Counter.d.rs.ts"), "utf8");
       assert.match(declaration, /count: number/);
       assert.match(readFileSync(resolve(project, ".vooya/types/Store.d.rs.ts"), "utf8"), /useCart/);
       assert.ok(readdirSync(resolve(project, "dist")).some((name) => name.endsWith(".wasm")));
+      if (registry) run("npm", ["run", "typecheck"], project);
       await verify(project);
-      await verifyWatch(project, bundler, framework);
-      console.log(`Verified packed ${bundler} ${framework}: .rs component, scoped CSS, Store, props/events, unmount/remount, sourceRoot dot.`);
+      if (!registry) await verifyWatch(project, bundler, framework);
+      console.log(`Verified ${registry ? "published" : "packed"} ${bundler} ${framework}: .rs component, scoped CSS, Store, props/events, unmount/remount, sourceRoot dot.`);
     }
   }
 } finally {
@@ -67,11 +80,53 @@ try {
   else console.log(`Kept fixtures: ${temporary}`);
 }
 
+async function releaseSnapshot() {
+  const release = JSON.parse(readFileSync(resolve(root, ".changeset/release.json"), "utf8"));
+  const versions = new Map(release.packages.map(({ name, version }) => [name, version]));
+  const manifests = {};
+  for (const short of packages) {
+    const name = `@vooya/${short}`;
+    const version = versions.get(name);
+    assert.match(version, /^\d+\.\d+\.\d+-alpha\.\d+$/, `${name} needs an exact alpha release snapshot`);
+    const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`);
+    if (!response.ok) throw new Error(`Registry metadata for ${name}@${version}: HTTP ${response.status}`);
+    const manifest = await response.json();
+    assert.equal(manifest.name, name);
+    assert.equal(manifest.version, version);
+    assert.match(manifest.dist.integrity, /^sha512-/);
+    for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+      for (const [dependency, pin] of Object.entries(manifest[field] ?? {})) {
+        if (dependency.startsWith("@vooya/")) assert.equal(pin, versions.get(dependency), `${name} must pin ${dependency} to the release snapshot`);
+      }
+    }
+    manifests[name] = manifest;
+  }
+  return manifests;
+}
+
+function installPublished(project, bundler, framework, snapshot) {
+  try {
+    const roots = [bundler, framework].map((short) => `@vooya/${short}`);
+    run("npm", ["install", "--save-exact", "--ignore-scripts", "--no-audit", "--no-fund",
+      "--registry=https://registry.npmjs.org/", ...roots.map((name) => `${name}@${snapshot[name].version}`)], project);
+    const lock = JSON.parse(readFileSync(resolve(project, "package-lock.json"), "utf8"));
+    verifyRegistryLockfile(lock, framework, snapshot, bundler);
+    const names = [bundler === "rspack" ? "@rspack/core" : "webpack", framework, ...Object.keys(snapshot)];
+    const installed = names.flatMap((name) => {
+      const entry = lock.packages[`node_modules/${name}`];
+      return entry ? [`${name}@${entry.version}`] : [];
+    });
+    console.log(`Registry ${bundler}/${framework} on Node ${process.version}: ${installed.join(", ")}`);
+  } catch (cause) {
+    throw new Error(`Registry install or lockfile verification failed for ${bundler}/${framework}`, { cause });
+  }
+}
+
 function prepare(project, bundler, framework) {
   mkdirSync(resolve(project, "src"), { recursive: true });
   // Both frameworks use the same real Rust contract; Store declarations include named snapshot types.
   cpSync(resolve(root, "tests/fixtures/rust-solid/src/Counter.rs"), resolve(project, "Counter.rs"));
-  cpSync(resolve(root, "tests/fixtures/rust-solid/src/Store.rs"), resolve(project, "Store.rs"));
+  cpSync(resolve(root, registry ? "tests/fixtures/registry-bundlers/Store.rs" : "tests/fixtures/rust-solid/src/Store.rs"), resolve(project, "Store.rs"));
   const counterPath = resolve(project, "Counter.rs");
   writeFileSync(counterPath, readFileSync(counterPath, "utf8")
     .replace("#[voo::component]", '#[voo::component]\n#[voo::style("./Counter.css", scoped)]')
@@ -82,14 +137,44 @@ function prepare(project, bundler, framework) {
   const deps = bundler === "webpack"
     ? { webpack: "5.109.2", "webpack-cli": "7.2.2", "html-webpack-plugin": "5.6.3", "style-loader": "4.0.0", "css-loader": "7.1.2" }
     : { "@rspack/core": "2.1.10", "@rspack/cli": "2.1.10" };
+  if (registry) {
+    cpSync(resolve(root, "tests/fixtures/registry-bundlers/contracts.ts"), resolve(project, "contracts.ts"));
+    const props = framework === "vue"
+      ? 'InstanceType<typeof Counter>["$props"]' : 'import("react").ComponentProps<typeof Counter>';
+    writeFileSync(resolve(project, "component-contract.ts"), `import Counter from "./Counter.rs";
+type Props = ${props};
+const valid: Props = { count: 1, onSelected: (count: number) => void count };
+// @ts-expect-error The generated component requires a numeric Rust prop.
+const invalidCount: Props = { count: "one" };
+// @ts-expect-error The generated event emits a number.
+const invalidEvent: Props = { count: 1, onSelected: (value: string) => void value };
+void [valid, invalidCount, invalidEvent];
+`);
+    writeFileSync(resolve(project, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { strict: true, noEmit: true, skipLibCheck: false, allowArbitraryExtensions: true,
+        module: "ESNext", moduleResolution: "Bundler", target: "ES2022", lib: ["ES2022", "DOM", "DOM.Iterable"],
+        rootDirs: [".", ".vooya/types"], types: [] },
+      include: ["contracts.ts", "component-contract.ts", ".vooya/types/**/*.ts"],
+    }));
+    deps.typescript = "5.5.4";
+    if (framework === "react") deps["@types/react"] = "19.0.7";
+    if (bundler === "webpack") deps["mini-css-extract-plugin"] = "2.10.0";
+  }
+  const vue = { vue: "3.5.30" };
+  const react = { react: "19.0.0", "react-dom": "19.0.0" };
+  const dependencies = registry ? { vue, react }[framework] : { ...vue, ...react };
   writeFileSync(resolve(project, "package.json"), JSON.stringify({
-    private: true, type: "module", scripts: { build: `${bundler} --mode production --config bundler.config.mjs` },
-    dependencies: { vue: "3.5.30", react: "19.0.0", "react-dom": "19.0.0" }, devDependencies: deps,
+    private: true, type: "module", scripts: { build: `${bundler} --mode production --config bundler.config.mjs`, ...(registry && { typecheck: "tsc --noEmit" }) },
+    dependencies, devDependencies: deps,
   }, null, 2));
   const imports = bundler === "webpack"
     ? 'import HtmlPlugin from "html-webpack-plugin";\nimport { vooyaWebpack as integration } from "@vooya/webpack";'
     : 'import { rspack } from "@rspack/core";\nimport { vooyaRspack as integration } from "@vooya/rspack";\nconst HtmlPlugin = rspack.HtmlRspackPlugin;';
+  const extractCss = registry && bundler === "webpack";
+  const cssRule = bundler === "rspack" ? 'type: "css/auto"'
+    : extractCss ? 'use: [ExtractCss.loader, "css-loader"]' : 'use: ["style-loader", "css-loader"]';
   writeFileSync(resolve(project, "bundler.config.mjs"), `${imports}
+${extractCss ? 'import ExtractCss from "mini-css-extract-plugin";' : ""}
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = dirname(fileURLToPath(import.meta.url));
@@ -100,8 +185,8 @@ const vooya = integration({ framework: ${JSON.stringify(framework)}, rust });
 export default {
   context: root, entry: "./src/main.js", output: { path: resolve(root, "dist"), clean: true },
   experiments: { asyncWebAssembly: true${bundler === "rspack" ? ", css: true" : ""} },
-  module: { rules: [vooya.rule(), { test: /\\.css$/, ${bundler === "webpack" ? 'use: ["style-loader", "css-loader"]' : 'type: "css/auto"'} }] },
-  plugins: [vooya, new HtmlPlugin({ template: "index.html" })],
+  module: { rules: [vooya.rule(), { test: /\\.css$/, ${cssRule} }] },
+  plugins: [vooya, ${extractCss ? "new ExtractCss(), " : ""}new HtmlPlugin({ template: "index.html" })],
 };\n`);
 }
 
@@ -130,8 +215,11 @@ function verifyArtifactRejection(project, bundler) {
 }
 
 async function verify(project, label = "Count", color = "rgb(5, 103, 89)") {
+  const base = registry ? "/fixture/" : "/";
   const server = createServer((request, response) => {
-    const url = request.url === "/" ? "/index.html" : request.url.split("?")[0];
+    const path = new URL(request.url, "http://localhost").pathname;
+    if (!path.startsWith(base)) { response.writeHead(404).end(); return; }
+    const url = "/" + (path.slice(base.length) || "index.html");
     try {
       const body = readFileSync(resolve(project, "dist", `.${url}`));
       response.setHeader("Content-Type", url.endsWith(".wasm") ? "application/wasm" : url.endsWith(".js") ? "text/javascript" : url.endsWith(".css") ? "text/css" : "text/html");
@@ -145,9 +233,27 @@ async function verify(project, label = "Count", color = "rgb(5, 103, 89)") {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    const assets = new Set();
+    if (registry) {
+      page.on("response", (response) => {
+        const url = new URL(response.url());
+        if (url.hostname === "127.0.0.1" && response.ok()) assets.add(url.pathname.split(".").pop());
+      });
+    }
+    await page.goto(`http://127.0.0.1:${server.address().port}${base}`);
     await page.getByRole("button", { name: `${label}: 0`, exact: true }).waitFor();
     assert.equal(await page.locator(".rust-counter").evaluate((node) => getComputedStyle(node).color), color);
+    if (registry) {
+      const outside = await page.evaluate(() => {
+        const control = document.createElement("button");
+        control.className = "rust-counter";
+        document.body.append(control);
+        const color = getComputedStyle(control).color;
+        control.remove();
+        return color;
+      });
+      assert.notEqual(outside, color, "Rust scoped CSS leaked onto a host button");
+    }
     await page.locator("#add").click();
     await page.getByRole("button", { name: `${label}: 1`, exact: true }).waitFor();
     await page.getByText("Selected 1", { exact: true }).waitFor();
@@ -155,6 +261,10 @@ async function verify(project, label = "Count", color = "rgb(5, 103, 89)") {
     await page.locator(".rust-counter").waitFor({ state: "detached" });
     await page.locator("#toggle").click();
     await page.getByRole("button", { name: `${label}: 0`, exact: true }).waitFor();
+    if (registry) {
+      await page.locator("#disposed").filter({ hasText: /^1$/ }).waitFor();
+      for (const type of ["wasm", "css", "js"]) assert.ok(assets.has(type), `Browser did not fetch a .${type} asset`);
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

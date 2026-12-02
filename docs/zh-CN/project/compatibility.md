@@ -78,10 +78,18 @@ Vue/React 的 Rust Component、Store、props/event、scoped CSS、生成声明�
 Webpack 包含 path dependency 修改和快速保存，Rspack 的 path dependency 修改仍需重启开发服务器。
 这三条验收命令都在 PR 的 integration compatibility 工作流中持续运行。
 
+`npm run test:registry-rust-bundlers` 会在四个干净项目中安装精确版本的 npm 0.2 alpha 包。
+Webpack 5.109.2、Rspack 2.1.10 分别搭配 Vue 3.5.30 和 React 19.0.0，验证严格类型检查、
+非根路径加载 JS/CSS/WASM、组件事件、Store 更新与清理。开发模式的错误恢复由上面的源码打包用例覆盖。
+
 具名浏览器证据为 Chromium。Rsbuild 2.1.13 覆盖 Vue/React Component 的 dev/build；
 Rslib 0.23.2 仅验证库输出，不承诺 Store/库消费验收。Solid/Svelte、SSR/Next.js、hydration、
-Module Federation、保留 Rust 状态的 HMR、每种 bundler 组合独立的精确 registry 浏览器验收，
+Module Federation、保留 Rust 状态的 HMR，
 以及未列出的 OS/browser 组合，均不在本次正式支持范围。
+
+`npm run test:vite7-experimental-frameworks` 覆盖 Vite 7.3.6 下 Solid 和 Svelte 的独立安装、浏览器交互和 Rust 编译错误恢复。
+`npm run test:rust-firefox` 单独验证 Firefox 中 Vue 和 React 的 Rust 组件、Store 和卸载重挂，以及 React 开发模式的错误恢复。
+版本及边界见[英文验收记录](../../project/compatibility.md#firefox-rust-file-acceptance)。
 
 ## 已实现的接入为什么仍标为实验性
 

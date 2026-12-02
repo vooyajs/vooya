@@ -67,6 +67,9 @@ async function verifyBrowser() {
     await page.getByRole("button", { name: "Store 1" }).waitFor();
     await page.getByRole("button", { name: "Count: 1" }).waitFor();
     await page.getByText("Selected 1").waitFor();
+    const marker = button => button.evaluate(element => getComputedStyle(element).getPropertyValue("--vooya-counter").trim());
+    assert.equal(await marker(page.getByRole("button", { name: "Count: 1", exact: true })), "active");
+    assert.equal(await marker(page.getByRole("button", { name: "Store 1", exact: true })), "");
     await page.getByText("9007199254740993 (bigint)", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Add and report error" }).click();
     await page.getByText("cart update failed", { exact: true }).waitFor();
