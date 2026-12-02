@@ -100,15 +100,10 @@ Vite+ 打包用例、Vue/React Rust-file Webpack/Rspack 接入，以及 SSR 安�
 `@vooya/provider-rust` 已将 Rust 编译、schema、workspace 与 toolchain 行为抽离为
 内部 package boundary，`@vooya/build-core` 保持兼容入口。这不等于已经存在公共多语言
 provider registry、provider-neutral artifact/lifecycle protocol，或第二种 authoring language。
-AssemblyScript、Emscripten、Go 等 canary 仍是后续研究；边界见
-[语言 provider 研究（英文原文）](../../project/language-provider-research.md)和
-[Issue #94](https://github.com/vooyajs/vooya/issues/94)。
-
-Go Store spike 还依赖 shared portable interface（[Issue #175](https://github.com/vooyajs/vooya/issues/175)）
-和 provider-owned multi-asset loader（[Issue #176](https://github.com/vooyajs/vooya/issues/176)）。
-当前没有 Go provider、Go toolchain integration、Go consumer fixture 或公共 provider loader
-contract；`@vooya/provider-rust` 与 Rust preset 不能作为 Go source-authoring 支持的证据。见
-[Issue #177](https://github.com/vooyajs/vooya/issues/177)。
+Go、TinyGo、C、C++ 和 Zig 各有一个可运行的同步 Store 示例。Vue 和 React 可以同时创建
+独立的 Store，在加载失败后重试，并在卸载时释放自己的实例。见[示例范围和运行命令](../../project/language-provider-research.md#browser-store-examples)。
+跨语言接口和公共 loader 仍在 [#175](https://github.com/vooyajs/vooya/issues/175)
+和 [#176](https://github.com/vooyajs/vooya/issues/176) 讨论中。npm 的源码编译入口仍以 Rust 为准。
 
 Octane 保留为私有 workspace 实验，延期且不纳入本批公共发布门禁。
 

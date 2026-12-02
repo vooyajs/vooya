@@ -1,0 +1,65 @@
+# One WASM Store in five toolchains
+
+Run the same counter in Vue and React and change either one independently.
+The selector chooses the guest implementation. Each compiler builds real WASM
+from the source in this example. Both hosts use the existing Vooya adapters.
+
+## Run from a checkout
+
+Install Node and npm as described in the repository contribution guide.
+Install Zig **0.15.2**, standard Go **1.25+** and TinyGo **0.45.0** with a
+compatible Go toolchain. Go 1.26.2 works for both Go compilers here.
+The native builder uses Zig's C and C++ drivers. Set `ZIG` or `TINYGO` to
+the executable path if either compiler is outside PATH.
+
+```sh
+npm ci
+npm run build --workspace @vooya/vue
+npm run build --workspace @vooya/react
+npm run dev:provider-stores
+```
+
+Open Vite's localhost URL. Choose a language and click **Add** in Vue.
+React keeps its count. **Unmount** and **Mount** create a fresh instance.
+Editing a guest source file rebuilds that provider and reloads the page.
+Build for production with `npm exec -- vite build examples/provider-stores`.
+
+## The Store boundary
+
+| Guest | Compiler and loader | How an instance is released |
+| --- | --- | --- |
+| [Standard Go](go/README.md) | `GOOS=js GOARCH=wasm`, matching `wasm_exec.js`, explicit readiness registration | Releases the Store callback. The last user closes the shared Go runtime. |
+| [TinyGo](tinygo/README.md) | Browser reactor with TinyGo's own `wasm_exec.js`, one instance per Store | Drops the reactor exports. This guest has no scheduled work or registered callbacks. |
+| C and C++ | Zig `cc` and `c++`, freestanding WASM, named C ABI exports | Drops the instance and its linear memory. C++ keeps a counter object in that memory. |
+| Zig | `wasm32-freestanding`, `ReleaseSmall`, no entry point | Shares compiled code and drops each Store's private instance and memory. |
+
+The guest owns a `u32` count. `add(delta: i32)` rejects underflow and overflow
+before mutation. `reset()` returns the count to zero. The host copies the label
+and count into an immutable snapshot. Each changed snapshot notifies subscribers
+once. A no-op preserves its identity. TypeScript infers the Store interface
+from [the shared implementation](store.ts). The freestanding ABI uses a
+pointer and byte length for a static UTF-8 label. The host copies those bytes
+while the instance is alive.
+
+The frontend imports the selected loader on demand. A consumer can copy the
+loaders, shared Store and generated assets into an ordinary Vite app.
+The producer configuration belongs to this example. Guest-authored UI
+components, generated bindings for arbitrary types and a public compiler
+configuration shared by all five paths remain open.
+
+## Verify a prebuilt consumer
+
+```sh
+npm run build:provider-stores
+npm run test:provider-stores
+```
+
+The test installs packed Vooya adapters in a temporary Vite app and copies
+only the browser code and prebuilt assets. It exercises development and
+production Chromium at `/nested/stores/` with both hosts. Cases cover
+independent instances, boundary values, failed loads, retry, unmount before
+readiness, reentrant disposal and remount. Both Go runtimes load in the same
+page. With the compilers available, add `-- --source-edits` to the test
+command to exercise recovery from a C compiler error in both hosts.
+The [Go runtime test](go/README.md#reproduce-the-runtime-checks) separately
+checks that its main goroutine can exit.

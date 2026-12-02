@@ -4,6 +4,17 @@ This record scopes the post-beta research in [Issue #94](https://github.com/vooy
 It is not an implementation of a second authoring language or a change to the
 beta support matrix.
 
+## Browser Store examples
+
+The source-checkout example in `examples/provider-stores` implements the same
+synchronous counter in standard Go, TinyGo, C, C++, and Zig. Its Vite project
+recompiles guest assets on source edits. An independent Vite app can consume
+the prebuilt assets with the Vue and React adapters. Run `npm run build:provider-stores`
+then `npm run test:provider-stores` to exercise both hosts in development and
+production. The shared TypeScript contract is handwritten. Automatic binding
+generation, portable cross-language calls, Emscripten workers and a public
+provider registry remain open. Published npm support remains Rust-only.
+
 ## Current Boundary
 
 Vooya beta is Rust-only. Rust source files, Cargo, `wasm-bindgen`, Rust schema
@@ -125,9 +136,9 @@ The scoped Go Store spike in [Issue #177](https://github.com/vooyajs/vooya/issue
 must wait for the shared portable interface design in
 [Issue #175](https://github.com/vooyajs/vooya/issues/175) and the provider-owned
 multi-asset loader boundary in [Issue #176](https://github.com/vooyajs/vooya/issues/176).
-There is currently no Go provider, Go toolchain integration, Go consumer fixture,
-or public provider loader contract. Do not treat the Rust provider extraction or
-the managed Rust preset as evidence of Go source-authoring support.
+The [browser Store examples](#browser-store-examples) exercise standard Go
+and TinyGo loaders, independent state and disposal. A public Go source provider
+and portable loader contract remain outside the npm release matrix.
 
 The first experiment should adapt a small existing Go calculation or parser as
 a Store, with Vue and React consumers. Test typed inputs/results, one snapshot
@@ -145,7 +156,7 @@ actually compiles. Compare TinyGo only after this baseline; its
 support script. Go and TinyGo should not be treated as interchangeable compiler
 switches without separate lifecycle and library-compatibility evidence.
 
-This is a proposed experiment, not implemented Go support. Keep the existing
+The source-checkout counter covers the Store lifecycle subset above. Keep the existing
 AssemblyScript and Emscripten canaries as alternative tests of the same seam;
 there is no requirement to implement all three before learning from one.
 

@@ -6,6 +6,15 @@ the opt-in 0.2 alpha scope. Each entry covers its named
 consumer path. Check [package versions](status.md) before applying a row;
 [release lines](../maintainers/release-lines.md) explains the maintenance boundary.
 
+## Language Store examples
+
+`npm run test:provider-stores` exercises standard Go, TinyGo, C, C++, and Zig
+Stores through Vue and React in a clean Vite consumer. Development and
+production Chromium both load prebuilt assets from a non-root base. The
+[example scope](language-provider-research.md#browser-store-examples) covers
+one counter and its loaders on the source branch. npm packages provide the
+Rust source-authoring path.
+
 ## Beta framework capabilities
 
 All four adapter packages first shipped at `0.1.0-beta.0` on the npm `beta`

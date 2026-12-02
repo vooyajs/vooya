@@ -29,7 +29,7 @@ features:
 
 <a href="/architecture.svg"><img src="/architecture.svg" width="1448" height="1086" alt="Vooya 架构：构建阶段连接 bundler、语言 provider 和原生工具链；运行阶段连接框架适配器、WASM 与浏览器 API。"></a>
 
-目前已实现 Rust provider；虚线表示计划中的语言扩展，星号表示实验性集成。
+已发布的源码 provider 使用 Rust。图中的 Go、TinyGo、C、C++ 和 Zig 有了[可运行的 Store 示例](../project/language-provider-research.md#browser-store-examples)，可以在 Vue 和 React 中切换语言并独立更新状态。星号表示实验性集成。
 可选的 preset 准备的是原生构建工具，浏览器执行的是生成的 JavaScript 和 WASM。
 具体支持组合见[兼容性矩阵](project/compatibility.md)。
 

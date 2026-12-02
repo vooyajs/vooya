@@ -30,8 +30,8 @@ adapters.
 
 <a href="/architecture.svg"><img src="/architecture.svg" width="1448" height="1086" alt="Vooya architecture: bundlers, language providers, and native tools at build time; framework adapters, WASM, and browser APIs at runtime."></a>
 
-Rust is implemented today. Dashed providers show planned extensions; asterisks
-mark experimental integrations. The optional preset prepares native build tools;
+Rust is the published source provider. The [language Store examples](project/language-provider-research.md#browser-store-examples)
+run standard Go, TinyGo, C, C++, and Zig in Vue and React. Asterisks mark experimental integrations. The optional preset prepares native build tools;
 the browser runs the generated JavaScript and WASM. See the
 [compatibility matrix](project/compatibility.md) for supported combinations.
 

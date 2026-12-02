@@ -66,7 +66,7 @@ release decision.
 
 | Boundary | Status | What this means |
 | --- | --- | --- |
-| Additional providers, Go/Zig, WIT and Component Model mapping | **Research** | Rust remains the only first-party source language. See [language-provider research](./language-provider-research.md). |
+| Additional providers, Go/Zig, WIT and Component Model mapping | **Research** | Rust remains the published source provider. Go, TinyGo, C, C++, and Zig have [current-source browser Store examples](./language-provider-research.md#browser-store-examples). |
 | Browser IDE, remote compilation and offline language environments | **Research** | No browser Rust compiler or remote build service is currently provided. See [Issue #181](https://github.com/vooyajs/vooya/issues/181). |
 | Untrusted code sandbox, implicit filesystem/network/native permissions | **Not supported** | Browser WASM and Workers do not establish an untrusted-code security model. |
 

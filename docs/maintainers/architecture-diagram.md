@@ -19,7 +19,7 @@ named groups so future changes remain easy to locate:
 | `header`, `lanes` | Title and build/runtime backgrounds |
 | `bundlers`, `frameworks` | Ecosystem logo tiles and their status markers |
 | `vooya-layer` | Vooya's build and runtime responsibilities |
-| `language-providers`, `planned-providers` | Rust and proposed language providers |
+| `language-providers`, `store-examples` | Rust source provider and other languages with runnable Store examples |
 | `rust-toolchain` | Native tools and the optional preset |
 | `wasm-runtime`, `browser-apis` | Generated assets and browser capabilities |
 | `connections`, `legend` | Named arrows and status explanations |

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1448" height="1086" viewBox="0 0 1448 1086" role="img" aria-labelledby="diagram-title diagram-description">
   <title id="diagram-title">Vooya — WebAssembly in your existing web app</title>
-  <desc id="diagram-description">At build time, Vite, Rspack and webpack integrations connect to Vooya's Rust provider and native Cargo, rustc, and wasm-bindgen toolchain. Generated WASM and JavaScript run in the browser through Vue, React, or experimental Solid and Svelte adapters. Go/TinyGo, C, C++, and Zig providers are planned. Ellipses indicate additional future integrations. Vooya supplies build integration, types, diagnostics, bindings, lifecycle, and state.</desc>
+  <desc id="diagram-description">At build time, Vite, Rspack and webpack integrations connect to Vooya's Rust provider and native Cargo, rustc, and wasm-bindgen toolchain. Generated WASM and JavaScript run in the browser through Vue, React, or experimental Solid and Svelte adapters. Go, TinyGo, C, C++, and Zig have source-checkout WASM Store examples for Vue and React. Ellipses indicate additional future integrations. Vooya supplies build integration, types, diagnostics, bindings, lifecycle, and state.</desc>
   <!-- Editable source of truth. No generator, network request, font download, or raster image is required.
        Layers below use named groups; third-party SVG marks live in defs as logo-* symbols.
        Sources and editing guidance: ../maintainers/architecture-diagram.md -->
@@ -407,9 +407,9 @@
       <use href="#logo-rust" x="77" y="717" width="96" height="96"/>
       <text x="125" y="839" text-anchor="middle" class="label">Rust</text>
     </g>
-    <g id="planned-providers">
-      <rect x="211" y="700" width="502" height="154" rx="9" class="planned"/>
-      <text x="229" y="727" class="small">Planned</text>
+    <g id="store-examples">
+      <rect x="211" y="700" width="502" height="154" rx="9" class="tile"/>
+      <text x="229" y="727" class="small">Store examples · Vue + React</text>
       <g id="provider-go" text-anchor="middle">
         <use href="#logo-go" x="238" y="756" width="82" height="48"/>
         <text x="279" y="832" class="small">Go / TinyGo</text>

@@ -28,7 +28,7 @@ parser, visualization, simulation, editor surface, or another bounded workload.
 
 ## How it fits together
 
-[![Vooya ecosystem: bundlers connect to the Rust provider and native toolchain at build time; framework adapters connect the web app to generated WASM and JavaScript at runtime. Dashed language providers and ellipses indicate future extensions; asterisks mark experimental integrations.](docs/public/architecture.svg)](docs/public/architecture.svg)
+[![Vooya ecosystem: bundlers connect to the Rust provider and native toolchain at build time; framework adapters connect the web app to generated WASM and JavaScript at runtime. The additional languages have runnable Store examples; ellipses indicate future extensions; asterisks mark experimental integrations.](docs/public/architecture.svg)](docs/public/architecture.svg)
 
 - **Your framework owns the application.** Vooya's adapters follow its lifecycle
   and reactive model; a Component owns its mounted subtree, while a Store exposes
@@ -43,9 +43,11 @@ parser, visualization, simulation, editor surface, or another bounded workload.
   `@vooya/preset`, which prepares pinned native tools. The browser runs the
   generated JS and WASM; the preset is not a browser-hosted compiler.
 
-The diagram shows the current Rust path and future extension points. Asterisks
-mark experimental integrations; dashed outlines and ellipses indicate planned
-or additional integrations. See the compatibility matrix below for supported
+Try the [Store examples](examples/provider-stores/README.md) for standard Go,
+TinyGo, C, C++, and Zig. Each compiles to WASM and runs in Vue and React
+through Vite. Their local loaders and build scripts demonstrate one Store
+contract. Rust remains the published source-authoring path.
+Asterisks mark experimental integrations and ellipses indicate future additions. See the compatibility matrix below for supported
 combinations. Read the
 [architecture rationale](https://vooyajs.com/rfcs/0008-layer-boundary-and-roadmap)
 and [provider research](https://vooyajs.com/project/language-provider-research)
@@ -98,7 +100,7 @@ documented installation path rather than assigning one version to every package.
 
 | Area | Current boundary |
 | --- | --- |
-| Authoring | Rust `.rs` Components and Stores; other language providers are research |
+| Authoring | Rust `.rs` Components and Stores; source-checkout Store examples for Go, TinyGo, C, C++, and Zig |
 | Frameworks | Vue and React supported; Solid and Svelte experimental |
 | Bundlers | Vite 7/8 is the primary path; Rspack and Webpack support Rust `.rs` Components and Stores in the [0.2 alpha graph](docs/project/next-release.md), with Vue/React coverage |
 | Toolchains | System Rust tools; optional managed `@vooya/preset` in alpha, with native SDK/linker prerequisites |
