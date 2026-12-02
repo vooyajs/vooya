@@ -9,8 +9,9 @@
 当前源码增加[编译器解析的类型身份](../../contribute/rust-schema.md)、
 [同步 Store action 返回值](../concepts/store.md)和 Vite 的
 [独立 Rust/WASM 产物](../guide/isolated-artifacts.md)。需要配套构建 core/provider，
-不包含在下列 registry 版本中。其他 bundler 仍使用单产物契约；本批不增加异步 action
-或类型化 Store domain event。
+不包含在下列 registry 版本中。其他 bundler 仍使用单产物契约。当前源码还为显式启用
+通知的同步 action 提供[类型化领域通知](../concepts/store.md#类型化领域通知)，通过
+生成的 Store factory 订阅。
 
 - Vite 7 的 Vue、React、Solid、Svelte 用例覆盖同步 action 返回值和生成类型。
 - Vite 7/8 的独立打包验收覆盖 Vue 和 React 的分组加载、类型隔离和失败恢复。

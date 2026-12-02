@@ -147,9 +147,8 @@ Vue、React、Solid 和 Svelte 的生成入口保持同一组名称与字段；�
 - 声明的同步 action：执行 Rust 拥有的状态转换；参数和成功返回值使用 owned ABI v1；
 - `dispose()`：释放订阅、listener 和其他由实例拥有的资源。
 
-生成的 Store 契约暂未包含类型化的领域通知。React、Solid、Svelte 和未发布的 Vue 源码支持
-自定义 Store 工厂通过 `onNotify` 发送无类型通知。各适配器的工厂签名见
-[API 参考](../reference/api.md)。
+React、Solid、Svelte 和当前 Vue 源码支持自定义 Store 工厂通过
+`onNotify` 发送无类型通知。各适配器的工厂签名见[API 参考](../reference/api.md)。
 
 生成 action 现在保留成功返回值：`()` 返回 `undefined`，`Result<T, JsValue>` 成功时返回
 `T`、失败时抛出错误。支持 `Result`、`std::result::Result`、`core::result::Result`
@@ -165,6 +164,23 @@ snapshot 没变时保持引用且不通知。返回值使用输出方向的类�
 因此，当前设计不是“每个框架各自定义一套 Store”。beta 阶段保持框架特有的消费
 层，以保证各自的生命周期语义正确；后续如果需要统一开发者体验，可以在共享 Store
 契约之上增加命名一致的生成式便利 API，但不能牺牲框架正确的生命周期处理。
+
+## 类型化领域通知
+
+当前源码允许在同步 action 上用 `#[voo::action(event = "saved")]` 声明事件。
+`self` 后的第一个参数为注入的 `&mut StoreEvents<Receipt>`，action 通过
+`events.emit(receipt)?` 发送载荷。每个启用通知的 action 声明一个事件名，可以多次
+发送。同一个 Store 的事件名必须唯一，以 ASCII 小写字母开头，其余字符可以是字母和数字。
+载荷沿用已有的 owned ABI。
+
+由 `createCartStore()` 创建的实例可以通过 `subscribeDomain(listener)` 订阅。
+回调收到带 `name` 和 `payload` 的事件，TypeScript 按 `name` 缩窄载荷类型。
+调用 action 时只传普通参数。生成的 `useName()` 继续提供 state 与 actions。
+
+`emit` 先编码载荷，Store 更新快照后才同步发送已排队的通知。action 若随后报错，
+已成功排队的通知仍会发出。取消订阅或释放实例会结束后续通知。领域通知和快照变化
+使用独立订阅，快照未变化时也可以发送领域通知。
+完整示例见[英文 Store 文档](../../concepts/store.md#typed-domain-notifications)。
 
 ## 所有权与释放
 

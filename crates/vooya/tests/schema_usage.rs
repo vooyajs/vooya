@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use vooya as voo;
+use wasm_bindgen::JsValue;
 
 #[derive(voo::FromJs, voo::ToJs, PartialEq, Clone)]
 struct AbiV1Values {
@@ -15,6 +16,11 @@ struct AbiV1Values {
 pub struct CartLine {
     pub sku: String,
     pub quantity: u32,
+}
+
+#[derive(voo::ToJs)]
+pub struct CartSaved {
+    pub item_count: u32,
 }
 
 #[derive(voo::FromJs, voo::ToJs)]
@@ -52,6 +58,15 @@ impl Cart {
     ) -> Result<(), voo::__private::wasm_bindgen::JsValue> {
         let _ = quantity;
         Ok(())
+    }
+
+    #[voo::action(event = "cartSaved")]
+    pub fn save(
+        &mut self,
+        events: &mut voo::StoreEvents<CartSaved>,
+        count: u32,
+    ) -> Result<(), JsValue> {
+        events.emit(CartSaved { item_count: count })
     }
 
     #[voo::snapshot]
@@ -97,6 +112,13 @@ fn role_macros_compile_for_public_roots() {
     cart.add(1);
     cart.checked_add(1).unwrap();
     assert_eq!(cart.snapshot().initial_items, 0);
+}
+
+#[test]
+fn store_event_sink_stays_out_of_the_host_action_signature() {
+    let _: fn(u32, JsValue) -> Result<JsValue, JsValue> = voo_cart_store_save;
+    let _: fn(u32, js_sys::Function) -> Result<u32, JsValue> = voo_cart_domain_subscribe;
+    let _: fn(u32, u32) = voo_cart_domain_unsubscribe;
 }
 
 #[allow(dead_code)]

@@ -70,6 +70,11 @@ the primary Store API for Vue application code; `state` is a readonly reactive
 | Generated hook | `useName(options?)` | — | Consume a `#[voo::store]` `.rs` file | `const { state, add } = useCart()`; published actions return `void`; unreleased source preserves [typed results](../concepts/store.md#contract) |
 | `options` | `VooyaStoreOptions` | `{}` | Observe creation failures and configure adapter behavior | Generated hook owns and disposes its instance |
 
+In current source, the direct factory of an opted-in Rust Store exposes
+`subscribeDomain(listener)`. It delivers typed `{ name, payload }` events and
+returns an unsubscribe function. See [typed domain notifications](../concepts/store.md#typed-domain-notifications)
+for authoring and cleanup.
+
 ### `useVooyaStore(source, options?)` (advanced)
 
 The following type compatibility is available since `@vooya/vue@0.1.0-beta.1`
@@ -160,12 +165,7 @@ framework-neutral bridge is wrapped with Svelte component lifecycle and a
 | Generated Store entry | `useName(options?)` | — | Consume a `#[voo::store]` `.rs` file | `const { state, add } = useCart()`; template reads `$state?.count` |
 | `useVooyaStore` | `(factory, props, options?)` | — | Build a custom adapter or shared-instance integration | Advanced API; factory may return a Store or Promise |
 | `onError` | `(cause: unknown) => void` | — | Observe Store creation, attachment, and notification snapshot failures | Component and generated Store cleanup are tied to Svelte destruction |
-| `onNotify` | callback field forwarded to a custom factory | — | Advanced factory-specific instrumentation | Generated Svelte Stores publish through `Readable`; no separate notification bus is documented |
-
-Generated Store domain notifications are not yet available in any first-party
-adapter. The planned ABI must associate a Store with an explicit event schema,
-generate typed host callbacks, and ensure notification unsubscribe/dispose is
-independent from snapshot subscriptions; see [Issue #153](https://github.com/vooyajs/vooya/issues/153).
+| `onNotify` | callback field forwarded to a custom factory | — | Advanced factory-specific instrumentation | Custom factories define the notification behavior. The generated hook publishes snapshots through its `Readable`. |
 
 The current evidence is Svelte 5 + Vite 7 + Chromium. It covers Component
 mount and callback, Store action, Component prop update, generated declarations,

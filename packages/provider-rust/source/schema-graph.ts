@@ -8,6 +8,7 @@ interface GraphRoot {
 }
 interface SnapshotValidation extends GraphRoot {
   error(path: string, reason: string, source?: RustSchemaSource): Error;
+  requireKnownAbi?: boolean;
 }
 
 /** Version 2 never resolves a conversion by its display name or source file. */
@@ -39,7 +40,11 @@ export function generateResolvedTypes(types: RustTypeSchema[], roots: GraphRoot[
   for (const validation of [...(snapshot ? [snapshot] : []), ...outputValidations]) {
     const validated = new Set<RustTypeSchema>();
     const validate = (abi: RustAbiType, path: string, source: RustSchemaSource | undefined, ancestors: Set<RustTypeSchema>): void => {
-      if (abi.kind === "opaque") { if (validation === snapshot) opaqueSnapshot = true; return; }
+      if (abi.kind === "opaque") {
+        if (validation.requireKnownAbi) throw validation.error(path, "Opaque conversion metadata cannot describe a typed payload.", source);
+        if (validation === snapshot) opaqueSnapshot = true;
+        return;
+      }
       if (abi.kind === "unsupported") throw validation.error(path, `Unsupported Rust schema type "${abi.reason}".`, source);
       if (abi.kind === "named") {
         let type: RustTypeSchema;

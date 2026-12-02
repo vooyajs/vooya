@@ -60,6 +60,10 @@ Vue 应用消费 Store 的主入口，返回 `{ state, ...typedActions }`；`sta
 | Generated hook | `useName(options?)` | — | 消费 `#[voo::store]` `.rs` | `const { state, add } = useCart()`；已发布包的 action 返回 `void`；未发布源码支持[类型化返回值](../concepts/store.md) |
 | `options` | `VooyaStoreOptions` | `{}` | 观察创建失败并配置适配器行为 | generated hook 自动拥有并释放实例 |
 
+当前源码中，显式启用通知的 Rust Store 可以通过直接 factory 调用
+`subscribeDomain(listener)`。回调收到类型化的 `{ name, payload }`，订阅返回取消函数。
+写法和清理语义见[类型化领域通知](../concepts/store.md#类型化领域通知)。
+
 ### `useVooyaStore(source, options?)`（高级 API）
 
 以下类型兼容性修复自 `@vooya/vue@0.1.0-beta.1` 以及
@@ -139,11 +143,7 @@ lifecycle 包装 framework-neutral bridge。Store `state` 是
 | Generated Store entry | `useName(options?)` | — | 消费 `#[voo::store]` `.rs` | `const { state, add } = useCart()`；模板读取 `$state?.count` |
 | `useVooyaStore` | `(factory, props, options?)` | — | 自定义 adapter 或共享实例 | 高级 API；factory 可同步或 Promise |
 | `onError` | `(cause: unknown) => void` | — | 观察 Store 创建、绑定和通知时的快照读取失败 | Component 与 generated Store cleanup 绑定 Svelte destruction |
-| `onNotify` | 转发给 custom factory 的 callback 字段 | — | 高级 factory instrumentation | generated Svelte Store 通过 `Readable` 发布，不承诺独立 notification bus |
-
-所有 first-party adapter 当前都没有 generated Store 的 domain notification。后续 ABI
-需要让 Store 关联显式 event schema，生成类型化 host callback，并保证 notification 的
-unsubscribe/dispose 独立于 snapshot subscription；见 [Issue #153](https://github.com/vooyajs/vooya/issues/153)。
+| `onNotify` | 转发给 custom factory 的 callback 字段 | — | 高级 factory instrumentation | 由自定义工厂决定通知的含义，生成 hook 通过 `Readable` 发布快照 |
 
 当前证据是 Svelte 5 + Vite 7 + Chromium：覆盖 Component mount/callback、Store
 action、Component prop update、generated declarations，以及 Component handle 与

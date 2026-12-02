@@ -70,6 +70,13 @@ export interface RustStyleDependency {
   scoped: boolean;
 }
 
+export interface RustStoreEventSchema {
+  name: string;
+  payload: string;
+  payloadAbi: RustAbiType;
+  payloadSource?: RustSchemaSource;
+}
+
 export interface RustStoreSchema {
   version: number;
   kind: "store";
@@ -77,6 +84,7 @@ export interface RustStoreSchema {
   name: string;
   group?: string | null;
   actions: Array<{ name: string; params: RustSchemaParameter[]; result?: string | null; resultAbi?: RustAbiType | null; resultSource?: RustSchemaSource }>;
+  events?: RustStoreEventSchema[];
   snapshot?: string | null;
   snapshotSource?: RustSchemaSource;
   snapshotAbi?: RustAbiType;
@@ -303,6 +311,9 @@ function parseRecord(text: string, sectionOffset: number, index: number): RustSc
     throw new RustSchemaError(`schema record uses version ${value.version}; expected 1 or ${VOO_SCHEMA_VERSION}.`);
   }
   if (!isRecord(value)) throw new RustSchemaError(`schema custom section at byte ${sectionOffset}, record ${index + 1}, is not a supported record.`);
+  if (value.kind === "store" && value.events?.length && value.actions.some(action => action.name === "subscribeDomain")) {
+    throw new RustSchemaError(`Store ${value.id} declares an action named subscribeDomain. Rename that action to use generated domain event subscriptions.`);
+  }
   return value;
 }
 
@@ -317,7 +328,10 @@ function isRecord(value: unknown): value is RustSchemaRecord {
   if (record.kind === "props") return isParameters(record.fields);
   if (record.kind === "events") return isMethods(record.methods);
   if (record.kind === "component") return isParameters(record.params);
-  if (record.kind === "store") return (record.snapshotSource === undefined || isSchemaSource(record.snapshotSource)) && isActions(record.actions) && (record.snapshot === undefined || record.snapshot === null || typeof record.snapshot === "string");
+  if (record.kind === "store") return isActions(record.actions)
+    && (record.snapshotSource === undefined || isSchemaSource(record.snapshotSource))
+    && (record.snapshot === undefined || record.snapshot === null || typeof record.snapshot === "string")
+    && (record.events === undefined || (record.version === VOO_SCHEMA_VERSION && isStoreEvents(record.events)));
   if (record.kind === "type") return (record.direction === "from" || record.direction === "to") && isTypeShape(record.shape);
   return false;
 }
@@ -379,6 +393,19 @@ function isActions(value: unknown): boolean {
     return (action.result == null || (typeof action.result === "string" && !!action.result && isAbiType(action.resultAbi)))
       && (action.resultAbi == null || (typeof action.result === "string" && isAbiType(action.resultAbi)))
       && (action.resultSource === undefined || isSchemaSource(action.resultSource));
+  });
+}
+
+function isStoreEvents(value: unknown): value is RustStoreEventSchema[] {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const names = new Set<string>();
+  return value.every(item => {
+    if (!item || typeof item !== "object") return false;
+    const event = item as Record<string, unknown>;
+    if (typeof event.name !== "string" || !/^[a-z][a-zA-Z0-9]*$/.test(event.name) || names.has(event.name)) return false;
+    names.add(event.name);
+    return typeof event.payload === "string" && event.payload.length > 0 && isAbiType(event.payloadAbi)
+      && (event.payloadSource === undefined || isSchemaSource(event.payloadSource));
   });
 }
 

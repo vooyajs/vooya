@@ -1,5 +1,6 @@
 import { generatedScopeId } from "@vooya/compiler";
 import { rustTypeToRuntimeType } from "./schema-declarations.js";
+import { VOO_SCHEMA_VERSION } from "./schema.js";
 import type { RustAbiType, RustComponentContract, RustStoreSchema } from "./schema.js";
 
 export type RustModuleFramework = "vue" | "react" | "solid" | "svelte" | "octane";
@@ -89,6 +90,29 @@ export function renderRustStoreModule(store: RustStoreSchema, framework: RustMod
     return `${JSON.stringify(action.name)}(...args) { return ${exportName}(handle, ...args); }`;
   }).join(",\n      " );
   const imports = ["voo_abi_version", create, snapshot, subscribe, unsubscribe, dispose, ...store.actions.map((action) => `voo_${stem}_store_${action.name}`)];
+  const emitsDomainEvents = store.version === VOO_SCHEMA_VERSION && Boolean(store.events?.length);
+  const domainSubscribe = `voo_${stem}_domain_subscribe`;
+  const domainUnsubscribe = `voo_${stem}_domain_unsubscribe`;
+  if (emitsDomainEvents) imports.push(domainSubscribe, domainUnsubscribe);
+  const domainState = emitsDomainEvents ? `
+  const domainSubscriptions = new Set();
+  let disposed = false;` : "";
+  const domainMethod = emitsDomainEvents ? `    subscribeDomain(listener) {
+      if (disposed) throw new Error("Cannot subscribe to a disposed Vooya Store.");
+      const id = ${domainSubscribe}(handle, (name, payload) => {
+        if (!disposed && domainSubscriptions.has(id)) listener({ name, payload });
+      });
+      domainSubscriptions.add(id);
+      return () => {
+        if (domainSubscriptions.delete(id)) ${domainUnsubscribe}(handle, id);
+      };
+    },
+` : "";
+  const disposeDomain = emitsDomainEvents ? `
+      if (disposed) return;
+      disposed = true;
+      for (const id of domainSubscriptions) ${domainUnsubscribe}(handle, id);
+      domainSubscriptions.clear();` : "";
   const adapter = framework;
   const adapterImport = `import { defineVooyaStore } from "@vooya/${adapter}";\n`;
   return `${adapterImport}import init, { ${imports.join(", ")} } from ${JSON.stringify(options.runtimeModule)};
@@ -111,7 +135,7 @@ async function loadBindings() {
 export async function create${name}Store() {
   await loadBindings();
   const handle = ${create}();
-  const subscriptions = new Map();
+  const subscriptions = new Map();${domainState}
   return {
     getSnapshot() { return ${snapshot}(handle); },
     subscribe(listener) {
@@ -121,8 +145,8 @@ export async function create${name}Store() {
         if (subscriptions.delete(id)) ${unsubscribe}(handle, id);
       };
     },
-    ${actions}${actions ? "," : ""}
-    dispose() {
+${domainMethod}    ${actions}${actions ? "," : ""}
+    dispose() {${disposeDomain}
       for (const id of subscriptions.keys()) ${unsubscribe}(handle, id);
       subscriptions.clear();
       ${dispose}(handle);

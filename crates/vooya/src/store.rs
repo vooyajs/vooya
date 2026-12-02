@@ -3,6 +3,7 @@
 use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,
+    marker::PhantomData,
     rc::Rc,
 };
 
@@ -59,6 +60,39 @@ pub struct DomainSubscription<T: StoreState> {
     store: Store<T>,
     id: u64,
     active: bool,
+}
+
+/// The event sender injected into an action that declares a domain event.
+///
+/// Each payload is encoded when it is emitted. Delivery runs after the action
+/// releases the state borrow and refreshes the store snapshot.
+pub struct StoreEvents<T> {
+    payloads: Vec<JsValue>,
+    payload_type: PhantomData<T>,
+}
+
+impl<T> Default for StoreEvents<T> {
+    fn default() -> Self {
+        Self {
+            payloads: Vec::new(),
+            payload_type: PhantomData,
+        }
+    }
+}
+
+impl<T: ToJs> StoreEvents<T> {
+    /// Queue one payload in emission order, or return its conversion error.
+    pub fn emit(&mut self, payload: T) -> Result<(), JsValue> {
+        self.payloads.push(payload.to_js()?);
+        Ok(())
+    }
+
+    #[doc(hidden)]
+    pub fn deliver<S: StoreState>(self, store: &Store<S>, name: &str) {
+        for payload in self.payloads {
+            store.emit_domain(name, payload);
+        }
+    }
 }
 
 impl<T: StoreState> Store<T> {
@@ -148,15 +182,18 @@ impl<T: StoreState> Store<T> {
         if self.inner.disposed.get() {
             return;
         }
-        let listeners = self
+        let ids = self
             .inner
             .domain_listeners
             .borrow()
-            .values()
-            .cloned()
+            .keys()
+            .copied()
             .collect::<Vec<_>>();
-        for listener in listeners {
-            listener(name, payload.clone());
+        for id in ids {
+            let listener = self.inner.domain_listeners.borrow().get(&id).cloned();
+            if let Some(listener) = listener {
+                listener(name, payload.clone());
+            }
         }
     }
 
@@ -165,7 +202,7 @@ impl<T: StoreState> Store<T> {
             return;
         }
         self.inner.listeners.borrow_mut().clear();
-        self.inner.domain_listeners.borrow_mut().clear();
+        drop(self.inner.domain_listeners.take());
         self.inner.cached_js.borrow_mut().take();
     }
 
@@ -220,12 +257,14 @@ impl<T: StoreState> Store<T> {
 impl<T: StoreState> DomainSubscription<T> {
     pub fn unsubscribe(&mut self) {
         if self.active {
-            self.store
+            let listener = self
+                .store
                 .inner
                 .domain_listeners
                 .borrow_mut()
                 .remove(&self.id);
             self.active = false;
+            drop(listener);
         }
     }
 }

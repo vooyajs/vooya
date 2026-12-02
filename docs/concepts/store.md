@@ -5,10 +5,9 @@ machine and exposes a snapshot, subscriptions, declared actions, and disposal.
 It does not own a DOM subtree; the host application remains responsible for
 rendering the snapshot.
 
-Store snapshots and component-style domain events are separate concepts. The
-current generated Store contract publishes snapshot changes only. It does not
-generate typed Rust-to-host notification callbacks from `#[voo::events]`; that
-follow-up is tracked in [Issue #153](https://github.com/vooyajs/vooya/issues/153).
+Snapshot subscriptions publish state changes. Actions can also opt in to
+[typed domain notifications](#typed-domain-notifications) for occurrences such
+as a save that may leave the snapshot unchanged.
 
 ## Basic usage
 
@@ -131,7 +130,6 @@ snapshot stays `unknown` unless the output conversion supplies metadata. See the
 | Action | Host → Rust | Run a declared synchronous state transition | Arguments and successful results use owned ABI v1; async actions are not supported |
 | Dispose | Host → Rust | Release listeners and owned resources | The owner must call it for shared instances |
 
-Typed domain notifications remain outside the generated Store contract.
 Custom Store factories can use adapter-specific `onNotify` callbacks for
 untyped notifications in React, Solid, Svelte, and current Vue source.
 See the [adapter API reference](../reference/api.md) for each factory signature.
@@ -162,6 +160,71 @@ and output shapes differ. Unsupported borrowed or recursive result schemas
 produce source-mapped build errors. A handwritten conversion without metadata
 remains explicitly `unknown`. Update the core and Rust provider together and
 rebuild generated bindings to use this unreleased capability.
+
+## Typed domain notifications
+
+In current source, opt in on a synchronous action with
+`#[voo::action(event = "saved")]`. Its first parameter after `self` is an
+injected `&mut StoreEvents<Receipt>`. Each annotated action declares one event
+name. Names start with an ASCII lowercase letter, use letters and digits, and
+must be unique within their Store. The action can emit that event more than once.
+
+```rust
+use vooya as voo;
+use vooya::StoreEvents;
+use wasm_bindgen::JsValue;
+
+#[derive(voo::ToJs)]
+pub struct Receipt {
+    quantity: u32,
+}
+
+#[derive(Default)]
+struct Cart {
+    quantity: u32,
+}
+
+#[voo::store]
+impl Cart {
+    #[voo::snapshot]
+    fn snapshot(&self) -> u32 {
+        self.quantity
+    }
+
+    #[voo::action(event = "saved")]
+    fn save(&mut self, events: &mut StoreEvents<Receipt>) -> Result<(), JsValue> {
+        events.emit(Receipt { quantity: self.quantity })
+    }
+}
+```
+
+The direct factory exposes `subscribeDomain` on the instance. The generated
+`CartDomainEvent` type narrows `payload` by its `name` field. The host supplies the
+action's ordinary arguments only. This instance API is shared by Vue, React,
+Solid and Svelte. Generated `useName()` hooks continue to expose state and actions.
+
+```ts
+import { createCartStore } from "./Cart.rs";
+
+const cart = await createCartStore();
+const unsubscribe = cart.subscribeDomain((event) => {
+  if (event.name === "saved") console.log(event.payload.quantity);
+});
+try {
+  cart.save();
+} finally {
+  unsubscribe();
+  cart.dispose();
+}
+```
+
+Payloads use supported owned ABI types with output conversion metadata.
+Borrowed, recursive, and opaque payload schemas are rejected.
+`emit` encodes a payload and queues it for delivery. The Store refreshes its snapshot first, then delivers queued
+notifications synchronously in order before the action returns to JavaScript.
+An action that emits successfully and later reports an error still delivers
+that event. Unsubscribing or disposing stops future delivery, and domain events
+leave the snapshot cache and change subscriptions alone.
 
 ## Why signals?
 

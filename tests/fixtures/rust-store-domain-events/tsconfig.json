@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "allowArbitraryExtensions": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rootDirs": [".", ".vooya/types"],
+    "strict": true,
+    "target": "ES2022",
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", ".vooya/types/**/*.ts"]
+}

@@ -14,7 +14,8 @@ Current source adds [compiler-resolved conversion identities](../contribute/rust
 [independent Rust/WASM artifacts](../guide/isolated-artifacts.md) through Vite.
 These capabilities require matching source-built core/provider packages and are
 not in the registry versions below. Other bundlers retain the single-artifact
-contract. The batch does not add async actions or typed Store domain events.
+contract. Current source also exposes [typed domain notifications](../concepts/store.md#typed-domain-notifications)
+on direct factories for opted-in synchronous actions.
 
 - **Typed synchronous Store results:** current-source Vue/React fixtures verify
   generated result declarations, supported owned return values, successful

@@ -3,6 +3,7 @@
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::{
@@ -250,23 +251,41 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         .items
         .iter()
         .filter_map(|member| match member {
-            ImplItem::Fn(method) if has_vooya_attribute(&method.attrs, "action") => Some(method),
+            ImplItem::Fn(method) => vooya_attribute(&method.attrs, "action").map(|attribute| {
+                store_action_event(method, attribute).map(|event| (method, event))
+            }),
             _ => None,
         })
-        .collect::<Vec<_>>();
-    for method in &action_methods {
+        .collect::<syn::Result<Vec<_>>>();
+    let action_methods = match action_methods {
+        Ok(methods) => methods,
+        Err(error) => return error.into_compile_error().into(),
+    };
+    let mut event_names = BTreeSet::new();
+    for (method, event) in &action_methods {
         if method.sig.asyncness.is_some() || !method.sig.generics.params.is_empty() {
             return syn::Error::new_spanned(&method.sig, "Store actions must be synchronous and non-generic; return supported owned ABI values")
                 .into_compile_error().into();
+        }
+        if let Some(event) = event {
+            if !event_names.insert(event.name.value()) {
+                return syn::Error::new_spanned(&event.name, "Store event names must be unique")
+                    .into_compile_error()
+                    .into();
+            }
         }
     }
     let mut expressions = SchemaExpressions::default();
     let actions = action_methods
         .iter()
-        .map(|method| {
+        .map(|(method, event)| {
             json!({
                 "name": method.sig.ident.to_string(),
-                "params": expressions.parameters(&method.sig.inputs, AbiDirection::From, Some(&store_type)),
+                "params": expressions.parameters(
+                    method.sig.inputs.iter().skip(if event.is_some() { 2 } else { 0 }),
+                    AbiDirection::From,
+                    Some(&store_type),
+                ),
                 "result": action_value_type(&method.sig.output).map(|ty| type_name(&ty)),
                 "resultAbi": action_value_type(&method.sig.output).map(|ty| expressions.ty(&ty, AbiDirection::To, Some(&store_type))),
                 "resultSource": schema_source(method.sig.output.span()),
@@ -274,11 +293,13 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         })
         .collect::<Vec<_>>();
     let snapshot_method = item.items.iter().find_map(|member| match member {
-        ImplItem::Fn(method) if has_vooya_attribute(&method.attrs, "snapshot") => Some(method),
+        ImplItem::Fn(method) if vooya_attribute(&method.attrs, "snapshot").is_some() => {
+            Some(method)
+        }
         _ => None,
     });
     let snapshot = snapshot_method.map(|method| return_type(&method.sig.output));
-    let record = json!({
+    let mut record = json!({
         "version": SCHEMA_VERSION,
         "kind": "store",
         "id": metadata.id,
@@ -292,6 +313,17 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         }),
         "snapshotSource": snapshot_method.map(|method| schema_source(method.sig.output.span())),
     });
+    let has_events = !event_names.is_empty();
+    if has_events {
+        record["events"] = Value::Array(
+            action_methods.iter().filter_map(|(_, event)| event.as_ref()).map(|event| json!({
+                "name": event.name.value(),
+                "payload": type_name(event.payload),
+                "payloadAbi": expressions.ty(event.payload, AbiDirection::To, Some(&store_type)),
+                "payloadSource": schema_source(event.payload.span()),
+            })).collect(),
+        );
+    }
     let schema: proc_macro2::TokenStream =
         emit_typed_schema(item.clone(), record, "store", expressions).into();
     let stem = snake_case_ident(&name);
@@ -322,13 +354,13 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         }
     };
     let snapshot_method_name = &snapshot_method.sig.ident;
-    let action_exports = action_methods.iter().map(|method| {
+    let action_exports = action_methods.iter().map(|(method, event)| {
         let method_name = &method.sig.ident;
         let export_name = format_ident!("voo_{}_store_{}", stem, method_name);
         let mut js_parameters = Vec::new();
         let mut decoded_parameters = Vec::new();
         let mut call_parameters = Vec::new();
-        for (index, input) in method.sig.inputs.iter().filter_map(|input| match input {
+        for (index, input) in method.sig.inputs.iter().skip(if event.is_some() { 2 } else { 0 }).filter_map(|input| match input {
             FnArg::Typed(input) => Some(input),
             FnArg::Receiver(_) => None,
         }).enumerate() {
@@ -344,12 +376,16 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
             });
             call_parameters.push(quote! { #parameter_name });
         }
-        let returns_result = action_returns_result(&method.sig.output);
-        let dispatch = if returns_result {
-            quote! { let __voo_result = __voo_store.dispatch(|state| state.#method_name(#(#call_parameters),*))?; }
-        } else {
-            quote! { let __voo_result = __voo_store.dispatch(|state| state.#method_name(#(#call_parameters),*)); }
-        };
+        let prepare_events = event.as_ref().map(|_| {
+            call_parameters.insert(0, quote! { &mut __voo_events });
+            quote! { let mut __voo_events = ::vooya::StoreEvents::default(); }
+        });
+        let deliver_events = event.as_ref().map(|event| {
+            let name = &event.name;
+            quote! { __voo_events.deliver(&__voo_store, #name); }
+        });
+        let propagate_error = action_returns_result(&method.sig.output)
+            .then(|| quote! { let __voo_result = __voo_result?; });
         let encode = if action_value_type(&method.sig.output).is_some() {
             quote! { ::vooya::ToJs::to_js(&__voo_result) }
         } else {
@@ -366,11 +402,23 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
                     };
                     ::core::result::Result::Ok(existing.store.clone())
                 })?;
-                #dispatch
+                #prepare_events
+                let __voo_result = __voo_store.dispatch(|state| state.#method_name(#(#call_parameters),*));
+                #deliver_events
+                #propagate_error
                 #encode
             }
         }
     });
+    let domain_field = has_events.then(|| quote! {
+        domain_subscriptions: ::std::cell::RefCell<::std::vec::Vec<::core::option::Option<::vooya::DomainSubscription<#store_type>>>>,
+    });
+    let domain_init = has_events.then(|| {
+        quote! {
+            domain_subscriptions: ::std::cell::RefCell::new(::std::vec::Vec::new()),
+        }
+    });
+    let domain_exports = has_events.then(|| store_domain_exports(&stem, &handles_name));
     let generated = quote! {
         #schema
 
@@ -386,6 +434,7 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         struct #handle_name {
             store: ::vooya::Store<#store_type>,
             subscriptions: ::std::cell::RefCell<::std::vec::Vec<::core::option::Option<::vooya::Subscription<#store_type>>>>,
+            #domain_field
         }
 
         thread_local! {
@@ -399,6 +448,7 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
                 handles.push(::core::option::Option::Some(#handle_name {
                     store: ::vooya::Store::new(<#store_type as ::core::default::Default>::default()),
                     subscriptions: ::std::cell::RefCell::new(::std::vec::Vec::new()),
+                    #domain_init
                 }));
                 ::core::result::Result::Ok((handles.len() - 1) as u32)
             })
@@ -456,11 +506,125 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         }
 
         #(#action_exports)*
+        #domain_exports
     };
     generated.into()
 }
 
+struct StoreActionEvent<'a> {
+    name: LitStr,
+    payload: &'a Type,
+}
+
+fn store_action_event<'a>(
+    method: &'a syn::ImplItemFn,
+    attribute: &Attribute,
+) -> syn::Result<Option<StoreActionEvent<'a>>> {
+    if matches!(attribute.meta, syn::Meta::Path(_)) {
+        return Ok(None);
+    }
+    let mut name: Option<LitStr> = None;
+    attribute.parse_nested_meta(|option| {
+        if !option.path.is_ident("event") {
+            return Err(option.error("expected `event = \"name\"`"));
+        }
+        if name.is_some() {
+            return Err(option.error("duplicate Store action event"));
+        }
+        name = Some(option.value()?.parse()?);
+        Ok(())
+    })?;
+    let Some(name) = name else { return Ok(None) };
+    let name_value = name.value();
+    let mut characters = name_value.chars();
+    if !characters
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase())
+        || !characters.all(|character| character.is_ascii_alphanumeric())
+    {
+        return Err(syn::Error::new_spanned(
+            &name,
+            "Store event name must be lowerCamelCase using ASCII letters and digits",
+        ));
+    }
+    let expected_parameter =
+        "Store event action needs `&mut StoreEvents<Payload>` as its first parameter after self";
+    let Some(FnArg::Typed(parameter)) = method.sig.inputs.iter().nth(1) else {
+        return Err(syn::Error::new_spanned(&method.sig, expected_parameter));
+    };
+    let payload = store_event_payload(&parameter.ty)
+        .filter(|_| method.sig.receiver().is_some())
+        .ok_or_else(|| syn::Error::new_spanned(&parameter.ty, expected_parameter))?;
+    if matches!(payload, Type::Reference(_)) {
+        return Err(syn::Error::new_spanned(
+            payload,
+            "Store events require an owned ABI payload",
+        ));
+    }
+    Ok(Some(StoreActionEvent { name, payload }))
+}
+
+fn store_event_payload(ty: &Type) -> Option<&Type> {
+    let Type::Reference(reference) = ty else {
+        return None;
+    };
+    reference.mutability?;
+    let Type::Path(path) = reference.elem.as_ref() else {
+        return None;
+    };
+    let segment = path.path.segments.last()?;
+    let syn::PathArguments::AngleBracketed(arguments) = &segment.arguments else {
+        return None;
+    };
+    if segment.ident == "StoreEvents" && arguments.args.len() == 1 {
+        if let Some(syn::GenericArgument::Type(payload)) = arguments.args.first() {
+            return Some(payload);
+        }
+    }
+    None
+}
+
+fn store_domain_exports(stem: &str, handles_name: &syn::Ident) -> proc_macro2::TokenStream {
+    let subscribe_name = format_ident!("voo_{}_domain_subscribe", stem);
+    let unsubscribe_name = format_ident!("voo_{}_domain_unsubscribe", stem);
+    quote! {
+        #[::vooya::__private::wasm_bindgen::prelude::wasm_bindgen]
+        pub fn #subscribe_name(handle: u32, listener: ::vooya::__private::js_sys::Function) -> ::core::result::Result<u32, ::vooya::__private::wasm_bindgen::JsValue> {
+            #handles_name.with(|handles| {
+                let handles = handles.borrow();
+                let Some(Some(existing)) = handles.get(handle as usize) else {
+                    return ::core::result::Result::Err(::vooya::abi_error("invalid store handle"));
+                };
+                let subscription = existing.store.subscribe_domain(move |name, payload| {
+                    let _ = listener.call2(
+                        &::vooya::__private::wasm_bindgen::JsValue::UNDEFINED,
+                        &::vooya::__private::wasm_bindgen::JsValue::from_str(name),
+                        &payload,
+                    );
+                });
+                let mut subscriptions = existing.domain_subscriptions.borrow_mut();
+                subscriptions.push(::core::option::Option::Some(subscription));
+                ::core::result::Result::Ok((subscriptions.len() - 1) as u32)
+            })
+        }
+
+        #[::vooya::__private::wasm_bindgen::prelude::wasm_bindgen]
+        pub fn #unsubscribe_name(handle: u32, subscription: u32) {
+            #handles_name.with(|handles| {
+                let handles = handles.borrow();
+                if let Some(Some(existing)) = handles.get(handle as usize) {
+                    let mut subscriptions = existing.domain_subscriptions.borrow_mut();
+                    if let Some(slot) = subscriptions.get_mut(subscription as usize) {
+                        slot.take();
+                    }
+                }
+            });
+        }
+    }
+}
+
 /// Marks a method for inclusion in its enclosing `#[voo::store]` schema.
+/// A named event injects a first `&mut StoreEvents<Payload>` parameter.
 #[proc_macro_attribute]
 pub fn action(_attribute: TokenStream, input: TokenStream) -> TokenStream {
     input
@@ -1133,14 +1297,14 @@ impl SchemaExpressions {
         };
         self.part(quote!(::vooya::schema::Part::Type(<#ty as #conversion>::__VOO_SCHEMA)))
     }
-    fn parameters(
+    fn parameters<'a>(
         &mut self,
-        inputs: &Punctuated<FnArg, Token![,]>,
+        inputs: impl IntoIterator<Item = &'a FnArg>,
         direction: AbiDirection,
         self_type: Option<&Type>,
     ) -> Vec<Value> {
         inputs
-            .iter()
+            .into_iter()
             .filter_map(|argument| match argument {
                 FnArg::Typed(argument) => match argument.pat.as_ref() {
                     Pat::Ident(ident) => Some(json!({
@@ -1303,8 +1467,8 @@ fn type_name(ty: &Type) -> String {
     quote!(#ty).to_string().replace(' ', "")
 }
 
-fn has_vooya_attribute(attributes: &[Attribute], expected: &str) -> bool {
-    attributes.iter().any(|attribute| {
+fn vooya_attribute<'a>(attributes: &'a [Attribute], expected: &str) -> Option<&'a Attribute> {
+    attributes.iter().find(|attribute| {
         let segments = &attribute.path().segments;
         segments.len() == 2 && segments[0].ident == "voo" && segments[1].ident == expected
     })
@@ -1489,12 +1653,12 @@ fn schema_metadata(
 
 #[cfg(test)]
 mod tests {
-    use super::action_returns_result;
+    use super::{action_returns_result, store_action_event, type_name};
     use syn::parse_quote;
 
     #[test]
     fn action_values_preserve_success_types_and_unit_compatibility() {
-        use super::{action_value_type, type_name};
+        use super::action_value_type;
         for output in [
             syn::ReturnType::Default,
             parse_quote!(-> ()),
@@ -1535,5 +1699,37 @@ mod tests {
             &parse_quote!(-> domain::Result<u32>)
         ));
         assert!(!action_returns_result(&syn::ReturnType::Default));
+    }
+
+    #[test]
+    fn store_event_requires_an_owned_sink_first_after_self() {
+        let method = parse_quote!(
+            fn save(&mut self, events: &mut voo::StoreEvents<Saved>, count: u32) {}
+        );
+        let attribute = parse_quote!(#[voo::action(event = "orderSaved")]);
+        let event = store_action_event(&method, &attribute).unwrap().unwrap();
+        assert_eq!(event.name.value(), "orderSaved");
+        assert_eq!(type_name(event.payload), "Saved");
+
+        let wrong_position = parse_quote!(
+            fn save(&mut self, count: u32, events: &mut voo::StoreEvents<Saved>) {}
+        );
+        assert!(
+            store_action_event(&wrong_position, &attribute)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("first parameter after self")
+        );
+        let borrowed = parse_quote!(
+            fn save(&mut self, events: &mut voo::StoreEvents<&str>) {}
+        );
+        assert!(
+            store_action_event(&borrowed, &attribute)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("owned ABI payload")
+        );
     }
 }
