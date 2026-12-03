@@ -267,8 +267,8 @@ process.on("SIGTERM", () => watcher.close(() => compiler.close(() => process.exi
     await settle(watchState, () => output);
     console.log(`Verified ${bundler} ${framework} Rust-file watch: invalid Rust, recovery, stylesheet update, new .rs detection/recovery, edits during compilation, undo by deletion, and no generated-file rebuild loop.`);
   } catch (error) {
-    console.error(output);
-    console.error(`Timeline: ${JSON.stringify(state.timeline)}\nState: ${JSON.stringify(watchState())}`);
+    console.error(boundedLog(output));
+    console.error(`Timeline: ${JSON.stringify(state.timeline.map((entry) => `${entry.kind}#${entry.sequence}`))}\nState: ${JSON.stringify({ ...watchState(), timeline: undefined })}`);
     throw error;
   } finally {
     processHandle.kill("SIGTERM");
@@ -282,7 +282,7 @@ async function waitFor(predicate, detail) {
     if (await predicate()) return;
     await new Promise((done) => setTimeout(done, 100));
   }
-  throw new Error(`Timed out waiting for Rust watch compilation.\n${detail()}`);
+  throw new Error(`Timed out waiting for Rust watch compilation.\n${boundedLog(detail())}`);
 }
 
 async function settle(state, detail) {
@@ -294,5 +294,18 @@ async function settle(state, detail) {
     await new Promise((done) => setTimeout(done, 100));
   }
   const current = state();
-  throw new Error(`Bundler did not settle after generated output.\nTimeline: ${JSON.stringify(current.timeline)}\nState: ${JSON.stringify(current)}\n${detail()}`);
+  throw new Error(`Bundler did not settle after generated output.\nTimeline: ${JSON.stringify(current.timeline.map((entry) => `${entry.kind}#${entry.sequence}`))}\nState: ${JSON.stringify({ ...current, timeline: undefined })}\n${boundedLog(detail())}`);
+}
+
+const MAX_DIAGNOSTIC_BYTES = 8000;
+// Keep failure diagnostics readable without dumping the entire child-process
+// buffer or leaking the absolute temporary checkout path into CI logs.
+function boundedLog(text) {
+  const sanitized = temporary ? text.split(temporary).join("<fixture>") : text;
+  const bytes = Buffer.from(sanitized, "utf8");
+  if (bytes.length <= MAX_DIAGNOSTIC_BYTES) return sanitized;
+  const marker = "\n…[earlier output truncated]…\n";
+  const budget = MAX_DIAGNOSTIC_BYTES - Buffer.byteLength(marker, "utf8");
+  const tail = bytes.subarray(bytes.length - budget).toString("utf8").replace(/^\uFFFD+/, "");
+  return marker + tail;
 }

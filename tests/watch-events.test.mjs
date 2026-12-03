@@ -93,3 +93,14 @@ test("invalid then done preserves the accepted event counts", () => {
     { invalid: 1, starts: 1, errors: 1, done: 1, pending: false },
   );
 });
+
+test("lastActivity uses receipt time while the timeline keeps the emission timestamp", () => {
+  const state = createWatchEventState();
+  const emittedAt = Date.now() - 60_000;
+  const receivedAt = Date.now();
+  assert.equal(applyWatchEvent(state, { kind: "done", sequence: 1, bundler: "webpack", timestamp: emittedAt }), true);
+  // The quiet window must start when the parent accepts the event so an IPC
+  // delay cannot make a still-in-flight compilation look settled.
+  assert.ok(state.lastActivity >= receivedAt, "lastActivity must be receipt time, not emission time");
+  assert.equal(state.timeline[0].timestamp, emittedAt, "timeline keeps the emission timestamp");
+});

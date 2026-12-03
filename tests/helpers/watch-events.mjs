@@ -52,7 +52,10 @@ export function applyWatchEvent(state, event) {
   if (!isWatchLifecycleEvent(event)) return false;
   if (event.sequence <= state.lastSequence) return false;
   state.lastSequence = event.sequence;
-  state.lastActivity = event.timestamp;
+  // The quiet window starts when the parent accepts the event, not when the
+  // child emitted it. Using the emission timestamp would let an IPC delay shrink
+  // the idle window and settle before a still-in-flight "start" is observed.
+  state.lastActivity = Date.now();
   state.timeline.push(event);
   if (event.kind === "invalid") state.invalid += 1;
   if (event.kind === "start") {
