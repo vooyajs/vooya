@@ -32,7 +32,10 @@ test("source configuration belongs to units while common dependencies remain exp
   assert.deepEqual(unit.rust.dependencies, { shared: "2", common: "1" });
 });
 test("single-artifact consumers cannot silently ignore a multi-artifact config", () => {
-  assert.throws(() => buildApplication(options({ a: { sourceRoot: "src/a" } })), /require createRustArtifactBuilder/);
+  assert.throws(
+    () => buildApplication(options({ a: { sourceRoot: "src/a" } })),
+    error => error.kind === "artifact-config" && /supported only by @vooya\/vite/.test(error.message),
+  );
 });
 
 

@@ -5,7 +5,9 @@ heavy Rust capabilities on different routes. The default remains one
 application-local WASM artifact. Opt in with `rust.artifacts` to create an
 independent Cargo crate, target cache, bindings and WASM file for each named unit.
 The shared Rust provider owns the build plan; Vite consumes it. Other bundler
-integrations currently reject this option instead of silently merging the units.
+integrations currently reject this option instead of silently merging the units
+(verified by `npm run test:rust-artifacts-bundler-rejection` against packed
+Webpack 5 and Rspack 2 consumers).
 
 ```js
 import { vooya } from "@vooya/vite";
@@ -100,6 +102,10 @@ detect payload regressions; raw WASM size alone is not a startup-time benchmark.
 `npm run test:rust-artifacts` installs fresh package tarballs and checks a light
 Store and a Bevy ECS Store on Vite 7 and 8: strict generated types, independent Cargo inputs,
 production lazy requests and initialization, route disposal/remount, development
-rebuild isolation, authored diagnostics and recovery. This does not establish a
+rebuild isolation, authored diagnostics and recovery. `npm run
+test:rust-artifacts-bundler-rejection` installs packed Webpack 5 and Rspack 2
+consumers that set `rust.artifacts` and asserts each production build fails with
+the `artifact-config` diagnostic naming the Vite-only boundary, does not leak an
+internal stack and emits no WASM. This does not establish a
 published precompiled component format or multi-artifact support in other
 bundlers. The existing single-artifact path remains unchanged.
