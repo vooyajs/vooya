@@ -1,0 +1,27 @@
+.changeset/self-ignore-workspace.md
+  s_d83f23275385a7::t_e6bd96275bb2ef 1-7
+packages/provider-rust/source/workspace.ts
+  s_d83f23275385a7::t_0b471f9dd360f1 122-123,245
+docs/guide/getting-started.md
+  s_d83f23275385a7::t_e6bd96275bb2ef 230-232
+packages/provider-rust/test/workspace.test.js
+  s_d83f23275385a7::t_0b471f9dd360f1 86,92
+docs/zh-CN/guide/getting-started.md
+  s_d83f23275385a7::t_e6bd96275bb2ef 195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "7d1cead43a2150a94843433be9c2d6fb9ac7a788",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
