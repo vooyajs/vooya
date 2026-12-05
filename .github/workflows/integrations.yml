@@ -20,6 +20,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  artifact-rejection:
+    if: ${{ inputs.managed_source != 'registry' }}
+    name: rust artifacts bundler rejection
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The provider guard rejects rust.artifacts before toolchain resolution,
+      # so this fixture needs neither Cargo nor a browser.
+      - run: npm run test:rust-artifacts-bundler-rejection
+
   browser:
     if: ${{ inputs.managed_source != 'registry' }}
     name: ${{ matrix.script }}

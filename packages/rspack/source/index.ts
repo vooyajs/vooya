@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  assertSingleRustArtifact,
   buildApplication,
   prepareRustModules,
   rustInputFingerprint,
@@ -150,6 +151,7 @@ export class VooyaRspackPlugin implements RspackPluginLike {
         ? rustInputFingerprint([...state.watchedRoots, ...state.styleDependencies], state.workspaceRoot, compiler.options.output?.path)
         : undefined;
       try {
+        assertSingleRustArtifact(this.rust);
         const applicationRoot = compiler.context;
         const workspace = resolveVooyaWorkspace(applicationRoot, this.workspaceRoot);
         const workspacePath = resolve(workspace.build, "rspack");

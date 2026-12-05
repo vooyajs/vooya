@@ -16,6 +16,7 @@ export * from "./workspace.js";
 export type { MappedDiagnostic, BuildAsset, WasmAsset, GeneratedCss, GeneratedDeclaration } from "./provider.js";
 export type { BuildMetadata, BuildSpawnResult, BuildSpawn, BuildExec, BuildApplicationOptions, BuildApplicationResult } from "./rust-provider.js";
 export {
+  assertSingleRustArtifact,
   rustModuleIdentifier, generateRustCrateRoot, generateRustSourceRoot,
   selectRustRootModules, resolveVooyaCrateRoot, discoverRustSourceFiles,
   resolveRuntimeCrateRoot, resolveVooyaAuthoringCrateRoot,
