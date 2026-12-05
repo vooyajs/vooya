@@ -30,6 +30,8 @@ try {
     manifest.devDependencies.typescript ??= "~5.5.4";
     if (framework === "svelte") manifest.devDependencies["@sveltejs/vite-plugin-svelte"] = "7.1.2";
     if (framework === "react") manifest.devDependencies["@types/react"] = "^19.0.0";
+    // Vite+ core declares an optional vue-tsc peer of ~3.2.0 || ~3.3.0.
+    if (plus && framework === "vue") manifest.devDependencies["vue-tsc"] = "~3.3.0";
     if (plus) {
       manifest.devDependencies["vite-plus"] = "1.9.0";
       manifest.overrides = { vite: vitePlusCore, vitest: "5.1.2" };

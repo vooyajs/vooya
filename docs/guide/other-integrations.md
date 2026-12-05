@@ -123,7 +123,8 @@ existing setup, then add these fields to `package.json`:
 
 These npm aliases and overrides follow the [Vite+ migration rules](https://viteplus.dev/guide/migrate-rules).
 If your project directly depends on Vitest, also pin that dependency to `5.1.2`,
-the version bundled with Vite+ 1.9.0. This setup installs with normal `npm install`;
+the version bundled with Vite+ 1.9.0. Vue projects that use `vue-tsc` need
+`~3.2.0` or `~3.3.0`, the optional peer range declared by the Vite+ core. This setup installs with normal `npm install`;
 `--legacy-peer-deps` is not needed.
 
 Import `defineConfig` from `vite-plus`. For example, a Vue configuration is:

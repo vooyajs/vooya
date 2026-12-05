@@ -97,7 +97,7 @@ Store state 是 Svelte `Readable`，模板通过 `$state` 读取；callback even
 }
 ```
 
-若直接依赖 Vitest，也将该依赖固定到 `5.1.2`。正常执行 `npm install` 即可，
+若直接依赖 Vitest，也将该依赖固定到 `5.1.2`。使用 `vue-tsc` 的 Vue 项目需升级到 `~3.2.0` 或 `~3.3.0`（Vite+ core 声明的可选 peer 范围）。正常执行 `npm install` 即可，
 不需要 `--legacy-peer-deps`。配置中的 `defineConfig` 改从 `vite-plus` 导入：
 
 ```ts
