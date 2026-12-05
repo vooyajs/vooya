@@ -89,6 +89,14 @@ and infer the snapshot and declared actions from its Store type. Prefer generate
 | `disposeOnUnmount` | `boolean` | `false` | Give this component ownership of disposal | Use `true` for an instance-scoped store; shared stores need an explicit owner |
 | `onError` | `(cause: unknown) => void` | — | Receive creation, attachment, and notification snapshot failures | It does not retry or hide action errors |
 
+Vue's `useVooyaStore` has no factory `onNotify` option and calls a custom factory
+without an options object. React, Solid, Svelte and Octane forward a factory
+`onNotify` for notification instrumentation; see
+[#255](https://github.com/vooyajs/vooya/issues/255) for aligning this across
+adapters. Use snapshot subscriptions (`subscribe`) for Vue state changes, and
+typed generated Store domain events remain tracked in
+[#153](https://github.com/vooyajs/vooya/issues/153).
+
 `useVooyaStore` is an adapter-level API, not the primary cross-framework Store
 entry point and not Vapor-only. This section shows the Vue signature; the other
 adapters also export low-level hooks with the signatures listed in their sections.

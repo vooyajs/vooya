@@ -61,6 +61,7 @@ release decision.
 | Owned ABI v1 values | **Supported** | Finite numbers, bigint, nullability, vectors, tuples and string-key maps have a named mapping. |
 | Recursive schemas, borrowed values, arbitrary generics, non-string maps and TypedArrays | **Not supported** | Do not infer transport support from Rust or TypeScript type syntax. See [status](./status.md#current-limits). |
 | Typed synchronous Store results and isolated artifacts | **Current-source** | These require matching source-built packages and have narrower Vite evidence. See [current-source evidence](./compatibility.md#unreleased-current-source-evidence). |
+| Adapter factory `onNotify` | **Not supported** in Vue | React, Solid, Svelte and Octane forward a factory `onNotify`; Vue's `useVooyaStore` has no such option and calls the factory without an options object. See [#255](https://github.com/vooyajs/vooya/issues/255). |
 
 ## Research And Security
 
