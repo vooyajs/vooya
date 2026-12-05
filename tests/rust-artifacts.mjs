@@ -31,6 +31,21 @@ try {
   run("npm", ["run", "build"], project);
   run("npm", ["run", "typecheck"], project);
   const manifest = JSON.parse(readFileSync(resolve(project, "dist/vooya-artifacts.json"), "utf8"));
+  assert.equal(manifest.version, 1, "vooya-artifacts.json must declare version 1");
+  assert.ok(Array.isArray(manifest.artifacts), "vooya-artifacts.json artifacts must be an array");
+  for (const artifact of manifest.artifacts) {
+    assert.equal(typeof artifact.id, "string", "artifact id must be a string");
+    assert.equal(typeof artifact.wasmBytes, "number", "artifact wasmBytes must be a number");
+    assert.ok(Array.isArray(artifact.wasm) && artifact.wasm.every((file) => typeof file === "string"), "artifact wasm must be an array of strings");
+    assert.ok(Array.isArray(artifact.chunks) && artifact.chunks.every((file) => typeof file === "string"), "artifact chunks must be an array of strings");
+  }
+  assert.ok(Array.isArray(manifest.chunks), "vooya-artifacts.json chunks must be an array");
+  for (const chunk of manifest.chunks) {
+    assert.equal(typeof chunk.file, "string", "chunk file must be a string");
+    assert.equal(typeof chunk.entry, "boolean", "chunk entry must be a boolean");
+    assert.ok(Array.isArray(chunk.imports), "chunk imports must be an array");
+    assert.ok(Array.isArray(chunk.dynamicImports), "chunk dynamicImports must be an array");
+  }
   assert.equal(manifest.artifacts.length, 2);
   const light = manifest.artifacts.find(item => item.id === "light");
   const heavy = manifest.artifacts.find(item => item.id === "heavy");

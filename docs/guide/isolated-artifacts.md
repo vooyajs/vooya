@@ -75,10 +75,27 @@ are retried after subsequent edits; source diagnostics point to authored files.
 Successful rebuilds use the existing full-page reload contract, without
 preserving Rust state. Configuration changes use Vite's normal server restart.
 
-Production emits `vooya-artifacts.json` with each artifact's WASM byte size,
-output asset names, owning chunks, and the chunks' static/dynamic import edges.
-Use this together with browser request records to detect payload regressions;
-raw WASM size alone is not a startup-time benchmark.
+Production emits a versioned `vooya-artifacts.json` (currently `version: 1`)
+describing the built artifact groups:
+
+```jsonc
+{
+  "version": 1,
+  "artifacts": [
+    { "id": "light", "wasmBytes": 1234, "wasm": ["assets/…wasm"], "chunks": ["assets/…js"] }
+  ],
+  "chunks": [
+    { "file": "assets/…js", "entry": true, "imports": [], "dynamicImports": ["assets/…js"] }
+  ]
+}
+```
+
+Every `artifacts[]` entry has a string `id`, a numeric `wasmBytes`, and string
+arrays of emitted `wasm` files and owning `chunks` asset names. Every `chunks[]`
+entry has a string `file`, a boolean `entry`, and string arrays of static
+`imports` and `dynamicImports`. Tooling that consumes this file can rely on
+`version` plus these field types. Use it together with browser request records to
+detect payload regressions; raw WASM size alone is not a startup-time benchmark.
 
 `npm run test:rust-artifacts` installs fresh package tarballs and checks a light
 Store and a Bevy ECS Store on Vite 7 and 8: strict generated types, independent Cargo inputs,
