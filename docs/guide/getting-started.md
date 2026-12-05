@@ -227,8 +227,9 @@ Run dev first: Vite templates may run `tsc` or `vue-tsc` before the build, and
 they need the declarations generated during that first dev run.
 
 Vite generates the Rust crate, WASM, adapters, and TypeScript declarations under
-`.vooya/`. After generation, run your application's existing typecheck script if
-it has one. To remove generated state and rebuild it later:
+`.vooya/`. The directory contains its own `.gitignore`, so Git, formatters, and
+linters skip it without project configuration. After generation, run your
+application's existing typecheck script if it has one. To remove generated state and rebuild it later:
 
 ```sh
 npm exec -- vooya clean

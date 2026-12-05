@@ -119,6 +119,8 @@ export function writeWorkspaceMetadata(
     ...metadata,
   };
   writeIfChanged(paths.metadata, `${JSON.stringify(value, null, 2)}\n`);
+  // Keeps generated output out of Git and the formatters/linters that follow it.
+  writeIfChanged(resolve(paths.root, ".gitignore"), "*\n");
 }
 
 export function cleanVooyaWorkspace(
@@ -240,6 +242,7 @@ function removeGeneratedEntries(paths: VooyaWorkspacePaths): void {
     paths.types,
     paths.cache,
     paths.metadata,
+    resolve(paths.root, ".gitignore"),
   ]) {
     rmSync(path, { force: true, recursive: true });
   }

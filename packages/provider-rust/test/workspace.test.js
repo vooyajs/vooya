@@ -83,11 +83,13 @@ test("rebuilds an incompatible generated workspace and clean preserves unknown f
     ensureVooyaWorkspace(paths);
     assert.equal(existsSync(resolve(paths.build, "old.txt")), false);
     assert.equal(JSON.parse(readFileSync(paths.metadata, "utf8")).schemaVersion, 1);
+    assert.equal(readFileSync(resolve(paths.root, ".gitignore"), "utf8"), "*\n");
 
     writeFileSync(resolve(paths.root, "keep.txt"), "not generated");
     cleanVooyaWorkspace(root);
     assert.equal(existsSync(resolve(paths.root, "keep.txt")), true);
     assert.equal(existsSync(paths.metadata), false);
+    assert.equal(existsSync(resolve(paths.root, ".gitignore")), false);
   } finally {
     rmSync(root, { force: true, recursive: true });
   }
