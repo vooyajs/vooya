@@ -106,7 +106,13 @@ HTML and CSS rules.
 
 These are fresh source-tarball consumers with Chromium coverage. Rslib 0.23.2
 has production-library-output evidence, not Store/library-consumer acceptance.
-Rspack path-dependency edits still require a development-server restart.
+The two bundlers differ on Cargo path-dependency watching: Webpack 5 observes
+edits to an application-local Cargo path dependency and rebuilds without a
+restart, while the current Rspack Vue/React watch coverage verifies invalid
+Rust and recovery, CSS updates, new modules, saves during compilation, deletion
+recovery and convergence but still requires a development-server restart after
+a path-dependency edit. That difference is tracked in #243 and is not a claim
+that Rspack cannot support path-dependency watching in a future revision.
 Solid/Svelte on these bundlers, SSR/Next.js, hydration, Module Federation,
 state-preserving Rust HMR, and a separate exact-registry browser matrix for each
 bundler combination remain outside this supported contract. Wider OS/browser
