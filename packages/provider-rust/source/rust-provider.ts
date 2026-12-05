@@ -270,8 +270,21 @@ export function resolveRustDependencyRoots(
  * Build authored Rust into a reusable WASM application artifact.
  * Callers retain all bundler-specific IO.
  */
+/**
+ * Single-artifact integrations reject `rust.artifacts` before resolving the
+ * Rust toolchain: a configuration error should not surface as "Cargo not
+ * found" on a machine that never needed Cargo for the rejected build.
+ */
+export function assertSingleRustArtifact(rust: RustBuildOptions | undefined): void {
+  if (!rust?.artifacts) return;
+  throw new VooyaUserError(
+    "Multiple Rust artifacts are supported only by @vooya/vite; this integration supports a single artifact (artifact-config). Configure one rust.sourceRoot or use the Vite plugin.",
+    { kind: "artifact-config" },
+  );
+}
+
 export function buildApplication(options: BuildApplicationOptions): BuildApplicationResult {
-  if (options.rust?.artifacts) throw new VooyaUserError("Multiple Rust artifacts require createRustArtifactBuilder; this integration only supports one artifact.", { kind: "artifact-config" });
+  assertSingleRustArtifact(options.rust);
   if (!options.applicationRoot) throw new Error("Vooya build requires applicationRoot.");
   const workspace = resolveVooyaWorkspace(options.applicationRoot, options.workspaceRoot);
   const release = acquireBuildLock(workspace.root);

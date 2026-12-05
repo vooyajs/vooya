@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  assertSingleRustArtifact,
   buildApplication,
   prepareRustModules,
   rustInputFingerprint,
@@ -157,6 +158,7 @@ export class VooyaWebpackPlugin implements WebpackPluginLike {
   }
 
   private build(compiler: WebpackCompilerLike): void {
+    assertSingleRustArtifact(this.rust);
     const applicationRoot = compiler.context;
     const workspace = resolveVooyaWorkspace(applicationRoot, this.workspaceRoot);
     const generation = String(++this.generation);
