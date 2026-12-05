@@ -36,6 +36,7 @@ const rustExtension = ".rs";
 const rawQuery = /(?:\?|&)raw(?:&|$)/;
 const runtimeId = "virtual:vooya-runtime";
 const rustStylePrefix = "virtual:vooya-rust-style:";
+const wasmBindgenUrl = /new URL\((["'])([^"']+\.wasm)\1, import\.meta\.url\)/g;
 
 export type VooyaFramework = "vue" | "react" | "solid" | "svelte" | "octane";
 
@@ -287,8 +288,28 @@ export function vooya({
         chunks: chunks.map(chunk => ({ file: chunk.fileName, entry: chunk.isEntry, imports: chunk.imports, dynamicImports: chunk.dynamicImports })),
       }, null, 2) });
     },
+    transform(code, id) {
+      if (!process.env.VITEST) return null;
+      const path = resolve(modulePath(id));
+      const runtimes = [runtimeModule, ...runtimeBySource.values()].filter((runtime): runtime is string => !!runtime);
+      if (!runtimes.some(runtime => resolve(runtime) === path)) return null;
+      const rewritten = loadWasmFromDiskInNode(code, path);
+      return rewritten === code ? null : { code: rewritten, map: null };
+    },
     hotUpdate: handleVooyaHotUpdate,
   };
+}
+
+/**
+ * Vitest runs browser-like environments without a server for wasm-bindgen's
+ * `fetch(new URL("*.wasm", import.meta.url))`; read the bytes from disk when
+ * the module executes in Node and keep the URL for real browsers.
+ */
+export function loadWasmFromDiskInNode(code: string, modulePathname: string): string {
+  return code.replace(wasmBindgenUrl, (url, _quote: string, file: string) => {
+    const wasmPath = JSON.stringify(resolve(dirname(modulePathname), file));
+    return `(globalThis.process?.getBuiltinModule?.("node:fs")?.promises.readFile(${wasmPath}) ?? ${url})`;
+  });
 }
 
 function formatBuildDuration(duration: number) {
