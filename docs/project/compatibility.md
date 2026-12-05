@@ -80,6 +80,19 @@ Only the release evidence above establishes the npm beta boundary.
 | Vue DataGrid | Filter, sort, virtual scroll, local measurement control | `npm run test:e2e` (benchmark target) |
 | Vue Canvas scatter | 150,000-point initial island, point-count update, zoom/reset, no page or console error | `npm run test:e2e:scatter` |
 
+## Unreleased current-source evidence
+
+The two capabilities below exist in this checkout but not in the published
+beta or the `0.2.0-alpha.*` registry graph. They require matching source-built
+`@vooya/core`, `@vooya/compiler`, `@vooya/provider-rust` and adapter packages;
+installing any registry version does not provide them. A row is source evidence,
+not a published-beta support claim.
+
+| Capability | Status | Evidence | Package / framework / bundler boundary | Behavior covered | Known exclusions |
+| --- | --- | --- | --- | --- | --- |
+| Typed synchronous Store action results ([contract](../concepts/store.md#contract)) | Current-source alpha evidence | `npm run test:rust-vue` and `npm run test:rust-react` (Vite 7 production Chromium fixtures) | Source-built core, compiler, provider and Vue/React adapter packages on Vite 7; generated declarations from the Rust provider | Generated result declarations for `()`, owned scalar/struct values and the recognized `Result` spellings; successful values, mutation-then-error dispatch (the snapshot and notifications update before the error is thrown), unchanged-snapshot identity, and listener/Store disposal | Solid/Svelte typed-result browser evidence is not yet established; no async actions or typed Store domain events; no automatic rollback on error; aliases of the whole `Result` type and handwritten conversions without metadata are outside the contract; not available from npm registry packages |
+| Independent Rust/WASM artifact groups ([guide](../guide/isolated-artifacts.md)) | Current-source alpha evidence | `npm run test:rust-artifacts` (packed source consumers on Vite 7 and Vite 8) | Source-built core, compiler, provider, Vite plugin and `artifact-config` capability; Vite 7/8 only | Two isolated groups with separate Cargo inputs and type graphs, a light initial group plus a lazily loaded second group, production lazy requests/initialization, a failed group preserving a live sibling, development rebuild isolation, and route disposal/remount | Vite-only: Webpack 5 and Rspack keep the single-artifact contract outside this capability; no SSR/server-Rust rendering, precompiled component format, state-preserving HMR or arbitrary artifact-graph guarantee; not available from npm registry packages |
+
 ## Supported Rust-file bundlers
 
 Rspack and Webpack are **supported first-party integrations for Vue and React**.

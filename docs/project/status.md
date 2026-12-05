@@ -15,6 +15,9 @@ Current source adds [compiler-resolved conversion identities](../contribute/rust
 These capabilities require matching source-built core/provider packages and are
 not in the registry versions below. Other bundlers retain the single-artifact
 contract. The batch does not add async actions or typed Store domain events.
+Each capability has a named evidence row with its command, package/framework
+boundary and exclusions in the
+[compatibility matrix](./compatibility.md#unreleased-current-source-evidence).
 
 - **Typed synchronous Store results:** current-source Vue/React fixtures verify
   generated result declarations, supported owned return values, successful
