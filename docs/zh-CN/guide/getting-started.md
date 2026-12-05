@@ -192,7 +192,7 @@ npm run build
 先运行 dev 会生成 `.vooya/types` 中的声明。默认 Vite 模板的 build 可能先执行
 `tsc` 或 `vue-tsc`，所以首次接入时要按以上顺序操作。
 
-生成的 Rust crate、WASM、adapter 和声明都在 `.vooya/` 中，可随时清理后重新生成：
+生成的 Rust crate、WASM、adapter 和声明都在 `.vooya/` 中。该目录自带 `.gitignore`，Git、格式化和 lint 工具无需额外配置即会跳过它。可随时清理后重新生成：
 
 ```sh
 npm exec -- vooya clean
