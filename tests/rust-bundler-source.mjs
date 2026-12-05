@@ -5,9 +5,9 @@ import { createServer } from "node:http";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { applyWatchEvent, createWatchEventState } from "./helpers/watch-events.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const temporary = mkdtempSync(resolve(tmpdir(), "vooya-rust-bundlers-"));
@@ -170,9 +170,11 @@ process.exit(result.status ?? 1);
 \`);
 chmodSync(wrapper, 0o755);
 config.plugins[0].toolchain = { mode: "system", cargoPath: wrapper };
+let eventSequence = 0;
+const emit = (kind) => { if (process.send) process.send({ kind, sequence: ++eventSequence, bundler: ${JSON.stringify(bundler)}, timestamp: Date.now() }); };
 const compiler = build({ ...config, mode: "development" });
-compiler.hooks.invalid.tap("vooya-watch-test", () => console.log("WATCH_INVALID"));
-compiler.hooks.watchRun.tap("vooya-watch-test", () => console.log("WATCH_START"));
+compiler.hooks.invalid.tap("vooya-watch-test", () => emit("invalid"));
+compiler.hooks.watchRun.tap("vooya-watch-test", () => emit("start"));
 let delayNextRun = false;
 compiler.hooks.watchRun.tapPromise("vooya-watch-slow-runner", async () => {
   if (!delayNextRun) return;
@@ -181,10 +183,12 @@ compiler.hooks.watchRun.tapPromise("vooya-watch-slow-runner", async () => {
   await new Promise((done) => setTimeout(done, 2200));
   console.log("WATCH_DELAY_END");
 });
-compiler.hooks.done.tap("vooya-watch-test", () => console.log("WATCH_DONE"));
+compiler.hooks.done.tap("vooya-watch-test", () => emit("done"));
 const watcher = compiler.watch({ aggregateTimeout: 100 }, (error, stats) => {
-  if (error || stats.hasErrors()) console.log("WATCH_ERROR", error?.message ?? stats.toString({ all: false, errors: true }));
-  else console.log("WATCH_SUCCESS");
+  if (error || stats.hasErrors()) {
+    console.log("WATCH_ERROR", error?.message ?? stats.toString({ all: false, errors: true }));
+    emit("error");
+  } else emit("success");
 });
 process.on("message", (message) => {
   if (message !== "slow-rebuild") return;
@@ -196,31 +200,13 @@ process.on("SIGTERM", () => watcher.close(() => compiler.close(() => process.exi
   const sourcePath = resolve(project, "Counter.rs");
   const original = readFileSync(sourcePath, "utf8");
   let output = "";
-  let lastWatchActivity = Date.now();
-  let watchPending = true;
+  const state = createWatchEventState();
   const processHandle = spawn(process.execPath, ["watch.mjs"], { cwd: project, stdio: ["ignore", "pipe", "pipe", "ipc"] });
   processHandle.stdout.on("data", (chunk) => { output += chunk; });
   processHandle.stderr.on("data", (chunk) => { output += chunk; });
-  // stdout carries the lifecycle protocol. readline preserves complete markers
-  // across pipe chunks; stderr diagnostics must not splice into those markers.
-  const watchLines = createInterface({ input: processHandle.stdout });
-  watchLines.on("line", (line) => {
-    const event = /^WATCH_(INVALID|START|DONE|SUCCESS|ERROR)(?:\s|$)/.exec(line);
-    if (event) {
-      lastWatchActivity = Date.now();
-      if (event[1] === "INVALID" || event[1] === "START") watchPending = true;
-      if (event[1] === "DONE") watchPending = false;
-    }
-  });
-  const successes = () => output.match(/WATCH_SUCCESS/g)?.length ?? 0;
-  const watchState = () => ({
-    invalid: output.match(/WATCH_INVALID/g)?.length ?? 0,
-    starts: output.match(/WATCH_START/g)?.length ?? 0,
-    done: output.match(/WATCH_DONE/g)?.length ?? 0,
-    successes: successes(),
-    pending: watchPending,
-    lastActivity: lastWatchActivity,
-  });
+  processHandle.on("message", (event) => { applyWatchEvent(state, event); });
+  const successes = () => state.successes;
+  const watchState = () => ({ ...state });
   try {
     await waitFor(() => successes() > 0, () => output);
     await settle(watchState, () => output);
@@ -243,7 +229,8 @@ process.on("SIGTERM", () => watcher.close(() => compiler.close(() => process.exi
     await settle(watchState, () => output);
     await verify(project, "During build");
     writeFileSync(sourcePath, `${original}\ninvalid Rust\n`);
-    await waitFor(() => output.includes("WATCH_ERROR"), () => output);
+    const errorsBeforeInvalid = state.errors;
+    await waitFor(() => state.errors > errorsBeforeInvalid, () => output);
     assert.equal(processHandle.exitCode, null, `${bundler} watch exited after Rust error.`);
     const beforeRecovery = successes();
     writeFileSync(sourcePath, original.replace("Count: {}", "Recovered: {}"));
@@ -262,28 +249,28 @@ process.on("SIGTERM", () => watcher.close(() => compiler.close(() => process.exi
     const styled = successes();
     await new Promise((done) => setTimeout(done, 1200));
     assert.equal(successes(), styled, `${bundler} did not settle after stylesheet edit.\n${output}`);
-    const errorsBeforeNewFile = output.match(/WATCH_ERROR/g)?.length ?? 0;
+    const errorsBeforeNewFile = state.errors;
     const extraSource = resolve(project, "Extra.rs");
     writeFileSync(extraSource, "invalid new Rust module\n");
-    await waitFor(() => (output.match(/WATCH_ERROR/g)?.length ?? 0) > errorsBeforeNewFile, () => output);
+    await waitFor(() => state.errors > errorsBeforeNewFile, () => output);
     const beforeNewFileRecovery = successes();
     writeFileSync(extraSource, "pub fn value() -> u32 { 1 }\n");
     await waitFor(() => successes() > beforeNewFileRecovery, () => output);
     await settle(watchState, () => output);
-    const errorsBeforeUndo = output.match(/WATCH_ERROR/g)?.length ?? 0;
+    const errorsBeforeUndo = state.errors;
     const undoSource = resolve(project, "Undo.rs");
     writeFileSync(undoSource, "invalid new Rust module\n");
-    await waitFor(() => (output.match(/WATCH_ERROR/g)?.length ?? 0) > errorsBeforeUndo, () => output);
+    await waitFor(() => state.errors > errorsBeforeUndo, () => output);
     const beforeUndo = successes();
     rmSync(undoSource);
     await waitFor(() => successes() > beforeUndo, () => output);
     await settle(watchState, () => output);
     console.log(`Verified ${bundler} ${framework} Rust-file watch: invalid Rust, recovery, stylesheet update, new .rs detection/recovery, edits during compilation, undo by deletion, and no generated-file rebuild loop.`);
   } catch (error) {
-    console.error(output);
+    console.error(boundedLog(output));
+    console.error(`Timeline: ${JSON.stringify(state.timeline.map((entry) => `${entry.kind}#${entry.sequence}`))}\nState: ${JSON.stringify({ ...watchState(), timeline: undefined })}`);
     throw error;
   } finally {
-    watchLines.close();
     processHandle.kill("SIGTERM");
     await Promise.race([new Promise((done) => processHandle.once("exit", done)), new Promise((done) => setTimeout(done, 3000))]);
     if (processHandle.exitCode === null) processHandle.kill("SIGKILL");
@@ -295,7 +282,7 @@ async function waitFor(predicate, detail) {
     if (await predicate()) return;
     await new Promise((done) => setTimeout(done, 100));
   }
-  throw new Error(`Timed out waiting for Rust watch compilation.\n${detail()}`);
+  throw new Error(`Timed out waiting for Rust watch compilation.\n${boundedLog(detail())}`);
 }
 
 async function settle(state, detail) {
@@ -306,5 +293,19 @@ async function settle(state, detail) {
     if (!current.pending && idleFor >= 1600) return;
     await new Promise((done) => setTimeout(done, 100));
   }
-  throw new Error(`Bundler did not settle after generated output.\n${JSON.stringify(state())}\n${detail()}`);
+  const current = state();
+  throw new Error(`Bundler did not settle after generated output.\nTimeline: ${JSON.stringify(current.timeline.map((entry) => `${entry.kind}#${entry.sequence}`))}\nState: ${JSON.stringify({ ...current, timeline: undefined })}\n${boundedLog(detail())}`);
+}
+
+const MAX_DIAGNOSTIC_BYTES = 8000;
+// Keep failure diagnostics readable without dumping the entire child-process
+// buffer or leaking the absolute temporary checkout path into CI logs.
+function boundedLog(text) {
+  const sanitized = temporary ? text.split(temporary).join("<fixture>") : text;
+  const bytes = Buffer.from(sanitized, "utf8");
+  if (bytes.length <= MAX_DIAGNOSTIC_BYTES) return sanitized;
+  const marker = "\n…[earlier output truncated]…\n";
+  const budget = MAX_DIAGNOSTIC_BYTES - Buffer.byteLength(marker, "utf8");
+  const tail = bytes.subarray(bytes.length - budget).toString("utf8").replace(/^\uFFFD+/, "");
+  return marker + tail;
 }
