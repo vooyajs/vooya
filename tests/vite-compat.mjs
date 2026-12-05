@@ -18,6 +18,8 @@ import { startDevServer, stopDevServer } from "./helpers/dev-server.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 const targetName = process.argv[2] ?? "vite8";
+// Vite+ versions its core package after the bundled Vite release.
+const vitePlusCore = "npm:@voidzero-dev/vite-plus-core@8.4.0";
 const targets = {
   vite8: {
     label: "Vite 8",
@@ -29,11 +31,11 @@ const targets = {
   },
   "vite-plus": {
     label: "Vite+",
-    version: "0.2.9",
-    install: ["vite-plus@0.2.9"],
+    version: "1.9.0",
+    install: ["vite-plus@1.9.0"],
     overrides: {
-      vite: "npm:@voidzero-dev/vite-plus-core@0.2.9",
-      vitest: "4.1.10",
+      vite: vitePlusCore,
+      vitest: "5.1.2",
     },
     build: ["node_modules/vite-plus/bin/vp", "build"],
     dev: ["node_modules/vite-plus/bin/vp", "dev"],
@@ -136,7 +138,7 @@ function configureProject(packages) {
   };
   manifest.devDependencies = {
     "@vitejs/plugin-vue": "6.0.8",
-    vite: targetName === "vite-plus" ? "npm:@voidzero-dev/vite-plus-core@0.2.9" : target.version,
+    vite: targetName === "vite-plus" ? vitePlusCore : target.version,
     "@vooya/compiler": `file:${packages.compiler}`,
     "@vooya/core": `file:${packages.core}`,
     "@vooya/provider-rust": `file:${packages.providerRust}`,

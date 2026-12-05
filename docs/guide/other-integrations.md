@@ -8,7 +8,7 @@ These setup notes cover additional frameworks and bundlers. They require the sam
 ## Solid
 
 Experimental: Solid `>=1.9 <2`. Published beta evidence covers Vite 7;
-Vite 8 and Vite+ 0.2.9 packed fixtures cover the alpha source graph. The Store examples below
+Vite 8 and Vite+ 1.9.0 packed fixtures cover the alpha source graph. The Store examples below
 assume you have authored the imported Rust roots; see [Store authoring](../concepts/store.md).
 
 Install the Solid adapter and Vite plugin in an existing Solid application:
@@ -48,7 +48,7 @@ before starting Vite.
 ## Svelte
 
 Experimental: Svelte `>=5 <6`. Published beta evidence covers Vite 7;
-Vite 8 and Vite+ 0.2.9 packed fixtures cover the alpha source graph. The imported Rust roots
+Vite 8 and Vite+ 1.9.0 packed fixtures cover the alpha source graph. The imported Rust roots
 come from your application; see the [Svelte fixture](https://github.com/vooyajs/vooya/tree/main/tests/fixtures/rust-svelte).
 
 Install the Svelte 5 adapter and Vite plugin in an existing Svelte application:
@@ -99,8 +99,9 @@ See [alpha installation](../project/next-release.md); the default quickstart rem
 :::
 
 Use the same `@vooya/vite` plugin with Vite+. The verified combination is
-Vite+ **0.2.9** and `@voidzero-dev/vite-plus-core` **0.2.9**, which exposes
-Vite **8.2.1**. Keep the normal framework plugin and Vooya adapter from your
+Vite+ **1.9.0** and `@voidzero-dev/vite-plus-core` **8.4.0**, which exposes
+Vite **8.4.0**. Since Vite+ 1.0 the core package follows the bundled Vite
+version rather than the `vite-plus` version. Keep the normal framework plugin and Vooya adapter from your
 existing setup, then add these fields to `package.json`:
 
 ```json
@@ -110,19 +111,20 @@ existing setup, then add these fields to `package.json`:
     "build": "vp build"
   },
   "devDependencies": {
-    "vite-plus": "0.2.9",
-    "vite": "npm:@voidzero-dev/vite-plus-core@0.2.9"
+    "vite-plus": "1.9.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@0.2.9",
-    "vitest": "4.1.10"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vitest": "5.1.2"
   }
 }
 ```
 
 These npm aliases and overrides follow the [Vite+ migration rules](https://viteplus.dev/guide/migrate-rules).
-If your project directly depends on Vitest, also pin that dependency to `4.1.10`,
-the version bundled with Vite+ 0.2.9. This setup installs with normal `npm install`;
+If your project directly depends on Vitest, also pin that dependency to `5.1.2`,
+the version bundled with Vite+ 1.9.0. Vue projects that use `vue-tsc` need
+`~3.2.0` or `~3.3.0`, the optional peer range declared by the Vite+ core. This setup installs with normal `npm install`;
 `--legacy-peer-deps` is not needed.
 
 Import `defineConfig` from `vite-plus`. For example, a Vue configuration is:

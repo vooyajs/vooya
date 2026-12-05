@@ -9,7 +9,9 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const target = process.argv[2] ?? "vite8";
 if (!["vite8", "vite-plus"].includes(target)) throw new Error(`Unknown target: ${target}`);
 const plus = target === "vite-plus";
-const label = plus ? "Vite+ 0.2.9" : "Vite 8.2.1";
+const label = plus ? "Vite+ 1.9.0" : "Vite 8.2.1";
+// Vite+ versions its core package after the bundled Vite release.
+const vitePlusCore = "npm:@voidzero-dev/vite-plus-core@8.4.0";
 const frameworks = ["vue", "react", "solid", "svelte"];
 const temporary = mkdtempSync(resolve(tmpdir(), `vooya-${target}-frameworks-`));
 try {
@@ -24,13 +26,15 @@ try {
     cpSync(resolve(root, `tests/fixtures/rust-${framework}`), project, { recursive: true, filter: (path) => !["node_modules", ".vooya", "dist"].includes(path.split(/[\\/]/).at(-1)) });
     const path = resolve(project, "package.json");
     const manifest = JSON.parse(readFileSync(path, "utf8"));
-    manifest.devDependencies.vite = plus ? "npm:@voidzero-dev/vite-plus-core@0.2.9" : "8.2.1";
+    manifest.devDependencies.vite = plus ? vitePlusCore : "8.2.1";
     manifest.devDependencies.typescript ??= "~5.5.4";
     if (framework === "svelte") manifest.devDependencies["@sveltejs/vite-plugin-svelte"] = "7.1.2";
     if (framework === "react") manifest.devDependencies["@types/react"] = "^19.0.0";
+    // Vite+ core declares an optional vue-tsc peer of ~3.2.0 || ~3.3.0.
+    if (plus && framework === "vue") manifest.devDependencies["vue-tsc"] = "~3.3.0";
     if (plus) {
-      manifest.devDependencies["vite-plus"] = "0.2.9";
-      manifest.overrides = { vite: "npm:@voidzero-dev/vite-plus-core@0.2.9", vitest: "4.1.10" };
+      manifest.devDependencies["vite-plus"] = "1.9.0";
+      manifest.overrides = { vite: vitePlusCore, vitest: "5.1.2" };
       manifest.scripts.build = "vp build";
       const config = resolve(project, "vite.config.js");
       writeFileSync(config, readFileSync(config, "utf8").replace('from "vite"', 'from "vite-plus"'));

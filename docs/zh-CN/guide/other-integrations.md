@@ -6,7 +6,7 @@
 ## Solid 1.9
 
 已发布 Beta 的实验性 Solid `>=1.9 <2` 路径以 Vite 7 为验证基线。
-Alpha 另有 Vite 8 和 Vite+ 0.2.9 的打包用例；不要把该证据套用到下面的 `@beta` 安装。
+Alpha 另有 Vite 8 和 Vite+ 1.9.0 的打包用例；不要把该证据套用到下面的 `@beta` 安装。
 
 
 安装依赖：
@@ -35,7 +35,7 @@ Store 通过 accessor 读取，例如 `state()?.count`；完整用法见
 ## Svelte 5
 
 已发布 Beta 的实验性 Svelte `>=5 <6` 路径以 Vite 7 为验证基线。
-Alpha 另有 Vite 8 和 Vite+ 0.2.9 的打包用例；不要把该证据套用到下面的 `@beta` 安装。
+Alpha 另有 Vite 8 和 Vite+ 1.9.0 的打包用例；不要把该证据套用到下面的 `@beta` 安装。
 
 
 安装 adapter 与 Vite plugin：
@@ -80,24 +80,24 @@ Store state 是 Svelte `Readable`，模板通过 `$state` 读取；callback even
 不表示后续 main 或任意 Vite+ 版本已经发布或兼容。
 :::
 
-已验证 Vite+ **0.2.9** 和同版本 core alias（实际 Vite **8.2.1**）。保留当前
+已验证 Vite+ **1.9.0** 和 core alias `@voidzero-dev/vite-plus-core` **8.4.0**（实际 Vite **8.4.0**）。Vite+ 1.0 起 core 包跟随内置 Vite 的版本号，不再与 `vite-plus` 同版本。保留当前
 框架插件及 Vooya adapter，在 `package.json` 中加入：
 
 ```json
 {
   "scripts": { "dev": "vp dev", "build": "vp build" },
   "devDependencies": {
-    "vite-plus": "0.2.9",
-    "vite": "npm:@voidzero-dev/vite-plus-core@0.2.9"
+    "vite-plus": "1.9.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@0.2.9",
-    "vitest": "4.1.10"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vitest": "5.1.2"
   }
 }
 ```
 
-若直接依赖 Vitest，也将该依赖固定到 `4.1.10`。正常执行 `npm install` 即可，
+若直接依赖 Vitest，也将该依赖固定到 `5.1.2`。使用 `vue-tsc` 的 Vue 项目需升级到 `~3.2.0` 或 `~3.3.0`（Vite+ core 声明的可选 peer 范围）。正常执行 `npm install` 即可，
 不需要 `--legacy-peer-deps`。配置中的 `defineConfig` 改从 `vite-plus` 导入：
 
 ```ts
