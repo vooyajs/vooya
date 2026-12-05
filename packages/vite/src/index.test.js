@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import test from "node:test";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import {
   createRustBuildProgress,
@@ -14,6 +15,7 @@ import {
   generateRustStoreModule,
   generateRustVueModule,
   generateRustVueStoreModule,
+  loadWasmFromDiskInNode,
   vooya,
 } from "../dist/index.js";
 import { indexRustRecordsByFile, isVooyaSourceChange, unresolvedRustImportMessage } from "../dist/module-resolution.js";
@@ -234,5 +236,22 @@ test("rejects malformed Rust style metadata before reading files", () => {
     { componentId: "/Counter.rs", name: "Counter", styles: [{ path: 3, scoped: true }] }]) {
     const id = `virtual:vooya-rust-style:${Buffer.from(JSON.stringify(payload)).toString("base64url")}.css`;
     assert.throws(() => plugin.load.call({ error(message) { throw new Error(message); } }, id), /Invalid Vooya Rust style module payload/);
+  }
+});
+
+test("loads wasm-bindgen WASM from disk when Vitest executes the runtime in Node", async () => {
+  const root = mkdtempSync(resolve(tmpdir(), "vooya-vitest-wasm-"));
+  try {
+    const runtime = resolve(root, "vooya_app.js");
+    writeFileSync(resolve(root, "vooya_app_bg.wasm"), Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]));
+    const code = "export const load = () => new URL('vooya_app_bg.wasm', import.meta.url);";
+    const rewritten = loadWasmFromDiskInNode(code, runtime);
+    assert.match(rewritten, /new URL\('vooya_app_bg\.wasm', import\.meta\.url\)\);$/);
+    writeFileSync(runtime, rewritten);
+    const { load } = await import(`${pathToFileURL(runtime).href}?t=${Date.now()}`);
+    assert.ok(WebAssembly.validate(await load()));
+    assert.equal(loadWasmFromDiskInNode("export {};", runtime), "export {};");
+  } finally {
+    rmSync(root, { force: true, recursive: true });
   }
 });
