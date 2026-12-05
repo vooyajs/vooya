@@ -1,0 +1,27 @@
+packages/vite/source/index.ts
+  s_d83f23275385a7::t_cb88e5a997e9df 39,291-298,303-312
+  s_d83f23275385a7::t_d215a22edc87b7 313-314
+packages/vite/src/index.test.js
+  s_d83f23275385a7::t_cb88e5a997e9df 6,241-248,250-255
+  s_d83f23275385a7::t_fe6d759f5b6644 18
+  s_d83f23275385a7::t_2b1563a22d944f 249
+  s_d83f23275385a7::t_5384bbbd47df69 256-257
+.changeset/vitest-wasm-loading.md
+  s_d83f23275385a7::t_912c69600a6587 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "c0c2ea914d433dd131006e2cdfb3cdd852aa8545",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
