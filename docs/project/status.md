@@ -215,6 +215,10 @@ See [the release guide](../maintainers/releases.md).
 - The default CI browser evidence is a small Chromium smoke suite plus the
   bundler integration fixtures. Extended DataGrid, scatter, trace, and Firefox
   checks remain available through explicit manual commands.
+- Rust-file Vue, React, Solid, Svelte and Webpack/Rspack browser fixtures run on
+  Linux CI. Windows coverage is limited to the source quickstart and the managed
+  preset consumer; a Windows Chromium Rust-file acceptance is tracked in
+  [#247](https://github.com/vooyajs/vooya/issues/247).
 - Vooya Lab cases are evidence and product discovery, not a separate support
   matrix or an automatic beta gate; see [RFC 0011](../rfcs/0011-lab-self-hosting-program.md).
 
