@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const temporary = mkdtempSync(resolve(tmpdir(), "vooya-artifact-rejection-"));
-const packages = ["compiler", "provider-rust", "build-core", "webpack", "rspack"];
+const packages = ["compiler", "core", "provider-rust", "build-core", "webpack", "rspack"];
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
 try {

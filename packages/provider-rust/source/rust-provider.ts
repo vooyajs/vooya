@@ -267,10 +267,6 @@ export function resolveRustDependencyRoots(
 }
 
 /**
- * Build authored Rust into a reusable WASM application artifact.
- * Callers retain all bundler-specific IO.
- */
-/**
  * Single-artifact integrations reject `rust.artifacts` before resolving the
  * Rust toolchain: a configuration error should not surface as "Cargo not
  * found" on a machine that never needed Cargo for the rejected build.
@@ -283,6 +279,10 @@ export function assertSingleRustArtifact(rust: RustBuildOptions | undefined): vo
   );
 }
 
+/**
+ * Build authored Rust into a reusable WASM application artifact.
+ * Callers retain all bundler-specific IO.
+ */
 export function buildApplication(options: BuildApplicationOptions): BuildApplicationResult {
   assertSingleRustArtifact(options.rust);
   if (!options.applicationRoot) throw new Error("Vooya build requires applicationRoot.");
