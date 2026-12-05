@@ -64,6 +64,9 @@ real WASM delivery, two independent Stores, props/events, scoped CSS, client rou
 navigation, Rust component/Store disposal, and fresh state after returning.
 The dedicated PR CI job runs this fixture; it is also in `verify:e2e`.
 This fixture does not establish Next.js, Edge runtime, or Rust server HTML support.
+It also does not exercise the opt-in isolated Rust/WASM artifacts (`rust.artifacts`);
+combining isolated artifacts with SSR or client-island routing is unverified, see
+[#246](https://github.com/vooyajs/vooya/issues/246).
 Nuxt sets Vite's root to `app` in this fixture, so Rust files live in `app/src`.
 The build core also supports `sourceRoot: "."`; it normalizes source paths and
 excludes dependency and generated directories from discovery.
