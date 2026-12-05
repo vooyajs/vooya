@@ -1,0 +1,29 @@
+tests/vite8-frameworks.mjs
+  s_d83f23275385a7::t_441c6daf3f5c9b 12-14,29,34-35
+tests/vite-compat.mjs
+  s_d83f23275385a7::t_441c6daf3f5c9b 21-22,34-35,37-38,141
+docs/guide/other-integrations.md
+  s_d83f23275385a7::t_7e0f0d7d024b50 11,51,102-104,114-115,118-119,125-126
+docs/zh-CN/guide/other-integrations.md
+  s_d83f23275385a7::t_7e0f0d7d024b50 9,38,83,90-91,94-95,100
+docs/project/compatibility.md
+  s_d83f23275385a7::t_7e0f0d7d024b50 138
+docs/zh-CN/project/compatibility.md
+  s_d83f23275385a7::t_7e0f0d7d024b50 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "4d257881aa14042fa8fc19493a636e35ff9101a7",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
