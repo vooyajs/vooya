@@ -31,5 +31,10 @@ and development recovery with ordinary Rust sources. Current-source
 requires the current alpha package graph. Webpack 4, SSR, hydration, Module Federation, and
 state-preserving HMR are outside the current boundary.
 
+Opt-in `rust.artifacts` (independently loaded Rust/WASM artifacts) is Vite-only.
+Configuring it with Rspack or Webpack fails the build with an `artifact-config`
+diagnostic instead of merging the units; a packed-consumer rejection test is
+tracked in [#254](https://github.com/vooyajs/vooya/issues/254).
+
 Check the [compatibility matrix](../project/compatibility.md) and
 [tooling reference](../reference/tooling.md) for the tested versions and exclusions.
