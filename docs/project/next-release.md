@@ -89,6 +89,11 @@ CI with a fresh managed cache; a local reused cache does not verify downloads.
 | Webpack/Rspack `.rs` authoring | Vue/React components, Stores, CSS and declarations; Vue watch recovery and new-module checks. Other watch/framework combinations remain unverified. |
 | SSR-safe islands | Vue lazy Store creation and React client boundaries; named Nuxt production/browser fixture. Rust content still mounts in the browser; Next.js is unverified. |
 
+The Webpack and Rspack `.rs` rows are accepted against source tarballs built from
+the checkout. An exact-registry browser matrix for each bundler combination is
+not established; that evidence is tracked in
+[#248](https://github.com/vooyajs/vooya/issues/248).
+
 ## Unreleased Source Capabilities
 
 The current checkout additionally contains typed synchronous Store action
