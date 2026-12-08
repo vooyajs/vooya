@@ -69,6 +69,8 @@ experimental adapters, not unfinished package placeholders: their Rust-file
 components, events, Store actions, reactive snapshots, and declarations have
 browser evidence. Their tested scope is narrower; see the
 [framework capability matrix](compatibility.md#beta-framework-capabilities).
+Graduating Svelte from experimental to supported is tracked in
+[#270](https://github.com/vooyajs/vooya/issues/270).
 
 The [beta.0 release workflow](https://github.com/vooyajs/vooya/actions/runs/36614375254)
 passed the full release gate, all four framework browser fixtures, and clean

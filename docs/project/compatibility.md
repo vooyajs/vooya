@@ -193,7 +193,9 @@ Next.js remains unverified. See the [SSR scope](./ssr-roadmap.md) for the API bo
 - WebKit/Safari and mobile browsers have no current compatibility claim. Firefox evidence is limited to the named Vue source
   component path above; the Rust-file Vue, React, Solid and Svelte browser fixtures are Chromium-only, so a Rust-file Firefox
   acceptance is tracked in [#241](https://github.com/vooyajs/vooya/issues/241).
-- Svelte 3/4, SvelteKit and Svelte SSR/hydration have no current compatibility claim.
+- Svelte 3/4, SvelteKit and Svelte SSR/hydration have no current compatibility
+  claim. Graduating Svelte from experimental to supported is tracked in
+  [#270](https://github.com/vooyajs/vooya/issues/270).
 - The dedicated precompiled component-package builder and its Vue fixture are
   retired on the current development line. Authors own component packaging;
   see the [retirement record](../rfcs/0006-precompiled-vue-artifacts.md).
