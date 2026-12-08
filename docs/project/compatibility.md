@@ -186,7 +186,9 @@ Next.js remains unverified. See the [SSR scope](./ssr-roadmap.md) for the API bo
   fixture has no current compatibility claim.
 - Svelte 3/4, SvelteKit, Svelte SSR/hydration, and Svelte
   through Rspack/Webpack have no current compatibility claim. The Svelte row
-  above is limited to its named Vite 7/8 + Chromium fixtures.
+  above is limited to its named Vite 7/8 + Chromium fixtures. Graduating Svelte
+  from experimental to supported is tracked in
+  [#270](https://github.com/vooyajs/vooya/issues/270).
 - The dedicated precompiled component-package builder and its Vue fixture are
   retired on the current development line. Authors own component packaging;
   see the [retirement record](../rfcs/0006-precompiled-vue-artifacts.md).
