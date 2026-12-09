@@ -192,6 +192,20 @@ COOP/COEP behavior when pthreads are enabled.
 Passing either canary makes that provider experimental evidence only. Neither
 canary changes the beta Rust-only support boundary.
 
+### Tracked canary issues
+
+The canaries and related provider research are tracked as focused issues rather
+than only this narrative:
+
+- AssemblyScript Store canary: [#274](https://github.com/vooyajs/vooya/issues/274)
+- Emscripten C/C++ worker canary: [#271](https://github.com/vooyajs/vooya/issues/271)
+- TinyGo compatibility, separate from standard Go: [#272](https://github.com/vooyajs/vooya/issues/272)
+- Standard-Go Store and Go/Zig comparison: [#177](https://github.com/vooyajs/vooya/issues/177), [#209](https://github.com/vooyajs/vooya/issues/209)
+- Runtime-heavy provider shortlist (.NET/Kotlin/WasmGC): [#280](https://github.com/vooyajs/vooya/issues/280)
+
+Each remains experimental evidence; passing one does not promote a language to
+supported or define a public provider API.
+
 ## Explicit Non-goals
 
 - Supporting arbitrary WebAssembly as a Vooya component.
