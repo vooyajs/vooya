@@ -33,7 +33,7 @@ release decision.
 | Solid 1.9 and Svelte 5 through Vite | **Experimental** | Named Vite/Chromium fixtures exist, but clean packed/registry-consumer evidence is narrower. |
 | Rspack/Rsbuild and Webpack 5 | **Supported** | Vue/React Rust-file paths have named alpha source-tarball acceptance. Exact version, browser and framework limits remain in the [bundler matrix](./compatibility.md#supported-rust-file-bundlers). |
 | Vite+, Vue Vapor and Octane | **Experimental** | Each has a named, narrower fixture. Octane remains private and outside the public release graph. |
-| Rollup, Turbopack, Webpack 4 and unlisted bundlers | **Not supported** | Turbopack has a documented loader-boundary reproduction, not a source-authoring integration. |
+| Rollup, Turbopack, Webpack 4 and unlisted bundlers | **Not supported** | Turbopack has a documented loader-boundary reproduction, not a source-authoring integration. A bounded Rollup decision is tracked in [#278](https://github.com/vooyajs/vooya/issues/278). |
 
 ## Browser And Host Scope
 
@@ -42,13 +42,14 @@ release decision.
 | Named Chromium fixtures | **Supported** | Browser claims apply only to the named framework, bundler and fixture combinations. |
 | Firefox | **Experimental** | Evidence is limited to the named Vue source path. |
 | Safari, mobile browsers and WebViews | **Not supported** | No general compatibility claim exists. |
-| Electron and Tauri | **Research** | They are host environments requiring named product evidence, not alternate Vooya runtimes. |
+| Electron and Tauri | **Research** | They are host environments requiring named product evidence, not alternate Vooya runtimes. An Electron renderer evidence boundary is tracked in [#277](https://github.com/vooyajs/vooya/issues/277). |
 
 ## Rendering And Lifecycle
 
 | Boundary | Status | What this means |
 | --- | --- | --- |
 | Client-mounted Rust islands | **Supported** | The host owns routing and application shell; Rust owns its declared subtree and Store lifecycle. |
+| Rust browser rendering surface | **Supported** for Canvas; **Research** for WebGL/WebGPU | Rust-owned Canvas has a named scatter fixture; WebGL/WebGPU are not a general support claim, and the WebGPU vs WebGL2 boundary is tracked in [#275](https://github.com/vooyajs/vooya/issues/275). |
 | SSR-safe host containers | **Experimental** | The named Nuxt path renders host containers on the server and mounts Rust only in the browser. See the [SSR boundary](./ssr-roadmap.md). |
 | Server-rendered Rust DOM, hydration, slots and portals | **Not supported** | These are not implied by client-island or adapter tests. |
 | State-preserving Rust HMR | **Not supported** | Successful Rust source edits use full reload and lose component state. |
@@ -67,7 +68,7 @@ release decision.
 
 | Boundary | Status | What this means |
 | --- | --- | --- |
-| Additional providers, Go/Zig, WIT and Component Model mapping | **Research** | Rust remains the only first-party source language. See [language-provider research](./language-provider-research.md). |
+| Additional providers, WIT and Component Model mapping | **Research** | Rust remains the only first-party source language. Canaries: AssemblyScript [#274](https://github.com/vooyajs/vooya/issues/274), Emscripten C/C++ [#271](https://github.com/vooyajs/vooya/issues/271), TinyGo [#272](https://github.com/vooyajs/vooya/issues/272), and the Go/Zig family ([#177](https://github.com/vooyajs/vooya/issues/177), [#209](https://github.com/vooyajs/vooya/issues/209)). See [language-provider research](./language-provider-research.md). |
 | Browser IDE, remote compilation and offline language environments | **Research** | No browser Rust compiler or remote build service is currently provided. See [Issue #181](https://github.com/vooyajs/vooya/issues/181). |
 | Untrusted code sandbox, implicit filesystem/network/native permissions | **Not supported** | Browser WASM and Workers do not establish an untrusted-code security model. |
 
