@@ -19,7 +19,9 @@ Import an ordinary `.rs` component from a Vue wrapper and mount the wrapper
 with `client:only="vue"`. Include readable HTML in its fallback slot. Current
 evidence covers client mounting, primitive props, typed custom events, scoped
 CSS, shared WASM initialization, disposal/remount, and static output. It does
-not claim SSR or hydration support.
+not claim SSR or hydration support. The Astro islands boundary (verified
+client-island path vs unclaimed SSR/hydration) is tracked in
+[#284](https://github.com/vooyajs/vooya/issues/284).
 
 Astro uses more than one Vite environment. Vooya makes its initial Rust build
 idempotent per plugin instance and ignores its generated `.vooya` workspace in

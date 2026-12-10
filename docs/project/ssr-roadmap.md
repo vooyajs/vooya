@@ -8,6 +8,8 @@ The named fixture below defines the Nuxt boundary; it is not universal SSR suppo
 
 Nuxt is the verified named consumer for the alpha batch. Next.js is a
 research target, not a requirement or support claim for the first 0.2 alpha.
+SvelteKit is not covered; its integration/SSR boundary relative to the Svelte
+adapter is tracked in [#283](https://github.com/vooyajs/vooya/issues/283).
 The island contract lets a host render a page on the server and hydrate it in
 the browser without starting the browser WASM runtime on the server.
 
