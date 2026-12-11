@@ -53,7 +53,7 @@ published beta support table above.
 
 | Layer | Minimum version | Status | Evidence and boundary |
 | --- | --- | --- | --- |
-| Node.js | `^20.19.0 \|\| >=22.12.0` | Supported | Source quickstarts run on Ubuntu + Node 20, macOS + Node 22, Windows + Node 22; the full release gate runs on Ubuntu + Node 22 |
+| Node.js | `^20.19.0 \|\| >=22.12.0` | Supported | Source quickstarts run on Ubuntu + Node 20, macOS + Node 22, Windows + Node 22; the full release gate runs on Ubuntu + Node 22. Node 24 is inside this range but is not yet a routine gate target ([#286](https://github.com/vooyajs/vooya/issues/286)); Rust-file browser fixtures run on Linux, and macOS browser acceptance is tracked in [#287](https://github.com/vooyajs/vooya/issues/287) |
 | Vue | `>=3.5.2 <4` | Supported | Strict adapter declaration checks pass from 3.5.2 through 3.5.41; current-source Vue 3.6/Vapor evidence is listed separately below; 3.5.0 and 3.5.1 are outside the supported type boundary |
 | React | `>=19` | Supported | Browser fixtures cover 19.0.0 and 19.2.0; React 18 is below the supported minimum |
 | Solid | `>=1.9 <2` | Experimental | Vite 7 production browser fixture covers a Rust-file component, callback event, and Accessor-backed Store update; adapter unit tests cover owner cleanup and late resolution |
