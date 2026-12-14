@@ -1,12 +1,13 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, chmodSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { x as extract } from "tar";
 import { downloadVerified } from "./download.js";
 import { acquireInstallLock } from "./lock.js";
 import { platformManifest, RUST_VERSION, RUSTUP_VERSION, WASM_BINDGEN_VERSION, WASM_TARGET } from "./manifest.js";
+import { renameIntoPlace } from "./rename.js";
 export { RUST_VERSION, WASM_BINDGEN_VERSION } from "./manifest.js";
 
 export interface ManagedToolchain {
@@ -47,7 +48,7 @@ export async function prepareToolchain({ cacheDirectory, env = process.env }: Pr
         await install(staging, manifest, env);
         writeFileSync(join(staging, "ready.json"), JSON.stringify({ key: manifest.cacheKey, rustVersion: RUST_VERSION, rustupVersion: RUSTUP_VERSION, wasmBindgenVersion: WASM_BINDGEN_VERSION, host: manifest.host }));
         rmSync(root, { recursive: true, force: true });
-        renameSync(staging, root);
+        renameIntoPlace(staging, root);
       } finally { rmSync(staging, { recursive: true, force: true }); }
     }
     return toolchainAt(root, manifest, env);
