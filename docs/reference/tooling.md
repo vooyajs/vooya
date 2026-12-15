@@ -142,7 +142,13 @@ mode in the published beta. The 0.2 alpha packages add optional
 [managed/system/auto selection](../project/next-release.md#managed-rust-toolchain).
 The preset prepares compatible native build tools. Authors who publish compiled
 components organize their own JavaScript/WASM entry points and npm packages;
-Vooya does not provide a dedicated component-package builder.
+Vooya does not provide a dedicated component-package builder. Managed cache
+publishing retries transient Windows directory-rename locks
+([#289](https://github.com/vooyajs/vooya/issues/289)); interrupted full-install
+recovery ([#290](https://github.com/vooyajs/vooya/issues/290)), a physically
+Rust-free host check ([#292](https://github.com/vooyajs/vooya/issues/292)) and
+musl/Windows-arm64 target coverage ([#293](https://github.com/vooyajs/vooya/issues/293))
+remain tracked managed-preset evidence gaps.
 
 ## Generated application workspace
 
