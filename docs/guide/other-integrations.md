@@ -150,7 +150,9 @@ strict generated declarations, development rebuilds, Rust error recovery and
 host component edits. Rust edits trigger a full page reload, not state-preserving
 HMR. `npm run test:vite-plus` also exercises Rust source and dependency rebuilds.
 These checks cover Vite+ dev/build integration at the pinned version; they do
-not cover every bundled Vite+ tool or imply SSR support.
+not cover every bundled Vite+ tool or imply SSR support. The Vite+ version and
+bundled-tool coverage policy is tracked in
+[#295](https://github.com/vooyajs/vooya/issues/295).
 
 <span id="experimental-rspack-path"></span>
 

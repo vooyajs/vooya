@@ -93,7 +93,8 @@ handle is dropped, so component and branch cleanup is deterministic.
 
 The current design does not include SSR, hydration, framework slots, deep host
 object synchronization, global state management, routing, or a standalone
-Vooya application runtime.
+Vooya application runtime. The framework slots/portals boundary is tracked in
+[#296](https://github.com/vooyajs/vooya/issues/296).
 
 See [RFC 0001](../rfcs/0001-component-islands.md) for the original ownership
 decision and [RFC 0002](../rfcs/0002-reactive-component-model.md) for the
