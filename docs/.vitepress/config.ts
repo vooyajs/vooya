@@ -124,6 +124,7 @@ const zhSidebar = {
         { text: "发布线与冻结范围", link: "/zh-CN/project/release-lines" },
         { text: "0.2 Alpha", link: "/zh-CN/project/next-release" },
         { text: "兼容性", link: "/zh-CN/project/compatibility" },
+        { text: "已知限制", link: "/zh-CN/project/known-limitations" },
       ],
     },
   ],
