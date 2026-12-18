@@ -51,6 +51,42 @@ test("compiles functional :host selectors into valid scoped selectors", () => {
   assert.match(css, /\[data-voo-scope="voo-[a-f0-9]+"\]:hover \{ color: red; \}/);
 });
 
+test("scopes selectors that mention :host only inside attribute values", () => {
+  const css = compileComponentStyle({
+    ...component,
+    style: {
+      content: `a[href*=":host"] { color: red; }
+.x[data-label=":host-context(.dark)"] { color: blue; }`,
+      scoped: true,
+    },
+  });
+
+  assert.match(css, /\[data-voo-scope="voo-[a-f0-9]+"\] a\[href\*=":host"\] \{ color: red; \}/);
+  assert.match(
+    css,
+    /\[data-voo-scope="voo-[a-f0-9]+"\] \.x\[data-label=":host-context\(\.dark\)"\] \{ color: blue; \}/,
+  );
+});
+
+test("rejects :host nested inside functional pseudo-classes", () => {
+  for (const source of [
+    ":not(:host) { color: red; }",
+    ":is(:host-context(.dark)) { color: red; }",
+  ]) {
+    assert.throws(
+      () =>
+        compileComponentStyle({
+          ...component,
+          style: { content: source, scoped: true },
+        }),
+      (error) =>
+        error instanceof Error &&
+        /Unsupported :host selector/.test(error.message) &&
+        /Counter\.rs/.test(error.message),
+    );
+  }
+});
+
 test("rejects unsupported :host forms with a source-oriented error", () => {
   for (const source of [
     ":host() { color: red; }",
