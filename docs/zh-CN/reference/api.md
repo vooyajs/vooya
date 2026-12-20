@@ -140,10 +140,10 @@ lifecycle 包装 framework-neutral bridge。Store `state` 是
 需要让 Store 关联显式 event schema，生成类型化 host callback，并保证 notification 的
 unsubscribe/dispose 独立于 snapshot subscription；见 [Issue #153](https://github.com/vooyajs/vooya/issues/153)。
 
-当前证据是 Svelte 5 + Vite 7 + Chromium：覆盖 Component mount/callback、Store
+Beta 用例使用 Svelte 5 + Vite 7 + Chromium：覆盖 Component mount/callback、Store
 action、Component prop update、generated declarations，以及 Component handle 与
 generated Store 各一次 cleanup。没有覆盖 Svelte 3/4、SvelteKit、SSR、hydration、
-Rspack 或 Webpack。另有 Vite 8 打包源码验收，见[兼容性矩阵](../project/compatibility.md)。
+Rspack 或 Webpack。另有 Vite 8、Rspack 和 Webpack 打包源码验收，见[兼容性矩阵](../project/compatibility.md)。
 
 Vue、Solid、Svelte 的 Store 创建、首次 snapshot 读取和订阅失败
 统一交给 `onError`，并清空失败的绑定。拥有的实例只释放一次；Vue 自定义来源仍遵守
@@ -161,7 +161,7 @@ loader 只匹配 `.rs`；已经发布的旧版本保持原状。迁移要求见[
 | --- | --- | --- | --- |
 | `vooyaRsbuild(options?)` | `VooyaRsbuildPlugin` | — | Rspack `>=2.1.10`、Rsbuild `>=2.1.13` |
 | `vooyaRspack(options?)` | `VooyaRspackPlugin` | — | `plugins: [vooya]` + `vooya.rule()` |
-| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | Vue/React 有生产浏览器验证；Solid/Svelte 打包器组合尚未验证 |
+| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | 正式支持 Vue/React。Solid/Svelte 仅在原生 Rspack 上验证了实验性生产构建。 |
 | `rust`、`workspaceRoot`、`toolchain` | Rust 选项、工作目录、工具链选择 | `{}`、`.vooya/`、auto | 共享依赖并选择系统或托管工具 |
 | `rule()` | `{ test: /\.rs$/, loader, options }` | — | 加载有 schema 的 Rust Component/Store 文件 |
 
@@ -170,7 +170,7 @@ loader 只匹配 `.rs`；已经发布的旧版本保持原状。迁移要求见[
 | 导出/参数 | 类型/取值 | 默认值 | 当前边界 |
 | --- | --- | --- | --- |
 | `vooyaWebpack(options?)` | `VooyaWebpackPlugin` | — | Webpack `>=5`；需要普通 framework、CSS 和 async WASM 配置 |
-| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | Vue/React 有生产浏览器验证；其他组合尚未验证 |
+| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | 正式支持 Vue/React。Solid/Svelte 在 Webpack 5 上仅验证了实验性生产构建。 |
 | `rust`、`workspaceRoot`、`toolchain` | Rust 选项、工作目录、工具链选择 | `{}`、`.vooya/`、auto | 共享 Rust 构建选项 |
 | `rule()` | `{ test: /\.rs$/, use: [{ loader, options }] }` | — | Rust loader；watch 依赖生成的 runtime marker |
 

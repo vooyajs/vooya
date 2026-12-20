@@ -91,6 +91,7 @@ scoped CSS, Store actions, props/events, and unmount/remount. The Vue and React 
 fixtures also check watch error recovery, stylesheet updates, newly added Rust
 modules, and that generated assets do not cause a rebuild loop. Rsbuild development-server
 fixtures cover Vue and React lifecycle, source edits
-and Rust-error recovery. Rslib evidence covers production library output; Store
-consumption from Rslib output and Solid/Svelte browser acceptance remain outside
-the supported matrix.
+and Rust-error recovery. The Solid and Svelte checks in `test:rust-bundlers`
+cover experimental production builds on native Rspack in Chromium only.
+Rslib evidence covers production library output. Store consumption from Rslib
+output remains outside the supported matrix.

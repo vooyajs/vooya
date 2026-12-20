@@ -78,6 +78,13 @@ Vue/React 的 Rust Component、Store、props/event、scoped CSS、生成声明�
 Webpack 包含 path dependency 修改和快速保存，Rspack 的 path dependency 修改仍需重启开发服务器。
 这三条验收命令都在 PR 的 integration compatibility 工作流中持续运行。
 
+`test:rust-bundlers` 还分别用 Webpack 5.109.2 和 Rspack 2.1.10 构建
+Solid 1.9.15（`solid-js/h`）与 Svelte 5.56.10（`svelte-loader` 3.2.4）应用。
+Svelte 的 loader 同时编译应用和 `@vooya/svelte` 包内的宿主组件。
+这四组实验性验收使用当前源码打包，在 Chromium 中验证生产构建的 Store 操作、
+属性与事件、局部样式和卸载重建后的状态重置。尚未验证 watch、开发服务器、
+Rsbuild 或直接安装 npm 发布包的路径。
+
 具名浏览器证据为 Chromium。Rsbuild 2.1.13 覆盖 Vue/React Component 的 dev/build；
 Rslib 0.23.2 仅验证库输出，不承诺 Store/库消费验收。Solid/Svelte、SSR/Next.js、hydration、
 Module Federation、保留 Rust 状态的 HMR、每种 bundler 组合独立的精确 registry 浏览器验收，

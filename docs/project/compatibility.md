@@ -126,10 +126,21 @@ Rust and recovery, CSS updates, new modules, saves during compilation, deletion
 recovery and convergence but still requires a development-server restart after
 a path-dependency edit. That difference is tracked in #243 and is not a claim
 that Rspack cannot support path-dependency watching in a future revision.
-Solid/Svelte on these bundlers, SSR/Next.js, hydration, Module Federation,
+SSR/Next.js, hydration, Module Federation,
 state-preserving Rust HMR, and a separate exact-registry browser matrix for each
 bundler combination remain outside this supported contract. Wider OS/browser
 coverage is not inferred from the named fixtures.
+
+### Experimental Solid and Svelte production builds
+
+`npm run test:rust-bundlers` also builds separate source-tarball consumers for
+Solid 1.9.15 and Svelte 5.56.10 on Webpack 5.109.2 and Rspack 2.1.10. Chromium
+checks a Rust Store action, the resulting prop and event, scoped CSS, and a
+fresh counter after unmount/remount. The Solid consumer uses `solid-js/h`.
+The Svelte consumer uses `svelte-loader` 3.2.4 for both the app and the
+`.svelte` host in `@vooya/svelte`. These four checks cover production only.
+Watch, dev servers, Rsbuild and npm registry installs remain unverified for
+these combinations.
 
 ## Why some implemented integrations remain experimental
 
@@ -155,8 +166,8 @@ toolchain; a production smoke does not imply development-server or HMR support.
 | Vite | `>=7 <9` | `npm run test:vite8-frameworks`; `npm run test:vite8` | Vite 8.2.1: separate packed Vue/React/Solid/Svelte production, strict types and dev/error-recovery checks. Vite 7 remains a required regression path; the older compatibility smoke is separate. |
 | Vite 8 + Vue Vapor | Vite `8.2.1`; Vue `3.6.0-beta.17` | `npm run test:vite8-vapor` | Rust-file component mounts in a Vapor app with `vaporInteropPlugin`; experimental evidence only |
 | Vite+ | `1.9.0`, core alias `@voidzero-dev/vite-plus-core@8.4.0` (Vite `8.4.0`) | `npm run test:vite-plus-frameworks`; `npm run test:vite-plus` | Packed Vue/React/Solid/Svelte `.rs` production builds and Chromium interactions, strict declarations, dev rebuilds, Rust error recovery, rapid saves and host component edits. Rust edits use full reload. Normal npm installation uses the documented alias/overrides. |
-| Rspack / Rsbuild | Rspack `>=2.1.10`; Rsbuild `>=2.1.13` | `npm run test:rspack` | Packed Rust Vue/React/Rslib/native-Rspack fixtures with WASM, scoped CSS, lifecycle checks, mapped diagnostics, and rebuild recovery. `test:rust-bundlers` adds packed Vue/React `.rs` production builds, Stores, props/events, scoped CSS, and unmount/remount; Vue/React Rust-file watch covers failure recovery, style edits, new modules and convergence; both frameworks also have development-server recovery checks. Solid/Svelte remain outside this support contract. |
-| Webpack | `>=5` | `npm run test:webpack` | Packed Rust Vue/React production and watch fixtures with emitted WASM, scoped CSS, lifecycle checks, mapped diagnostics, and recovery. `test:rust-bundlers` adds packed Vue/React `.rs` production builds, Stores, props/events, scoped CSS, and unmount/remount; Vue/React Rust-file watch covers failure recovery, style edits, new modules and convergence; both frameworks also have development-server recovery checks. Solid/Svelte remain outside this support contract. |
+| Rspack / Rsbuild | Rspack `>=2.1.10`; Rsbuild `>=2.1.13` | `npm run test:rspack` | Packed Rust Vue/React/Rslib/native-Rspack fixtures with WASM, scoped CSS, lifecycle checks, mapped diagnostics, and rebuild recovery. `test:rust-bundlers` adds packed Vue/React `.rs` production builds, Stores, props/events, scoped CSS, and unmount/remount; Vue/React Rust-file watch covers failure recovery, style edits, new modules and convergence; both frameworks also have development-server recovery checks. Solid/Svelte have [experimental production coverage](#experimental-solid-and-svelte-production-builds). |
+| Webpack | `>=5` | `npm run test:webpack` | Packed Rust Vue/React production and watch fixtures with emitted WASM, scoped CSS, lifecycle checks, mapped diagnostics, and recovery. `test:rust-bundlers` adds packed Vue/React `.rs` production builds, Stores, props/events, scoped CSS, and unmount/remount; Vue/React Rust-file watch covers failure recovery, style edits, new modules and convergence; both frameworks also have development-server recovery checks. Solid/Svelte have [experimental production coverage](#experimental-solid-and-svelte-production-builds). |
 
 ## Unreleased Current-Source Evidence
 
@@ -182,11 +193,7 @@ Next.js remains unverified. See the [SSR scope](./ssr-roadmap.md) for the API bo
 - WebKit/Safari and mobile browsers have no current compatibility claim. Firefox evidence is limited to the named Vue source
   component path above; the Rust-file Vue, React, Solid and Svelte browser fixtures are Chromium-only, so a Rust-file Firefox
   acceptance is tracked in [#241](https://github.com/vooyajs/vooya/issues/241).
-- Solid on Rspack/Webpack, or browsers other than the named Chromium
-  fixture has no current compatibility claim.
-- Svelte 3/4, SvelteKit, Svelte SSR/hydration, and Svelte
-  through Rspack/Webpack have no current compatibility claim. The Svelte row
-  above is limited to its named Vite 7/8 + Chromium fixtures.
+- Svelte 3/4, SvelteKit and Svelte SSR/hydration have no current compatibility claim.
 - The dedicated precompiled component-package builder and its Vue fixture are
   retired on the current development line. Authors own component packaging;
   see the [retirement record](../rfcs/0006-precompiled-vue-artifacts.md).

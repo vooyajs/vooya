@@ -169,11 +169,11 @@ adapter. The planned ABI must associate a Store with an explicit event schema,
 generate typed host callbacks, and ensure notification unsubscribe/dispose is
 independent from snapshot subscriptions; see [Issue #153](https://github.com/vooyajs/vooya/issues/153).
 
-The current evidence is Svelte 5 + Vite 7 + Chromium. It covers Component
+The beta fixture uses Svelte 5 + Vite 7 + Chromium. It covers Component
 mount and callback, Store action, Component prop update, generated declarations,
 and one cleanup call each for the Component handle and generated Store. It does
 not cover Svelte 3/4, SvelteKit, SSR, hydration, Rspack, or Webpack. Separate
-Vite 8 packed-source coverage is recorded in the [compatibility matrix](../project/compatibility.md).
+Vite 8, Rspack and Webpack packed-source coverage is recorded in the [compatibility matrix](../project/compatibility.md).
 
 Vue, Solid, and Svelte report Store creation,
 initial snapshot, and subscription failures through `onError` and clear failed
@@ -195,7 +195,7 @@ only; older published packages are unchanged by the [format retirement](../proje
 | --- | --- | --- | --- |
 | `vooyaRsbuild(options?)` | `VooyaRsbuildPlugin` | — | Rspack `>=2.1.10`, Rsbuild `>=2.1.13` |
 | `vooyaRspack(options?)` | `VooyaRspackPlugin` | — | Add `plugins: [vooya]` and `vooya.rule()` |
-| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | Vue/React have production browser coverage; Solid/Svelte bundler combinations remain unverified |
+| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | Vue/React are supported. Solid/Svelte have experimental production coverage on native Rspack only. |
 | `rust`, `workspaceRoot`, `toolchain` | Rust options, workspace path, tool selection | `{}`, `.vooya/`, auto | Share dependencies and select system or managed tools |
 | `rule()` | `{ test: /\.rs$/, loader, options }` | — | Import schema-owning Rust Component/Store files |
 
@@ -204,7 +204,7 @@ only; older published packages are unchanged by the [format retirement](../proje
 | Export / parameter | Type / values | Default | Current boundary |
 | --- | --- | --- | --- |
 | `vooyaWebpack(options?)` | `VooyaWebpackPlugin` | — | Webpack `>=5`; configure normal framework, CSS and async WASM rules |
-| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | Vue/React have production browser coverage; other combinations remain unverified |
+| `framework` | `"vue" \| "react" \| "solid" \| "svelte"` | `"vue"` | Vue/React are supported. Solid/Svelte have experimental production coverage on Webpack 5. |
 | `rust`, `workspaceRoot`, `toolchain` | Rust options, workspace path, tool selection | `{}`, `.vooya/`, auto | Shared Rust build options |
 | `rule()` | `{ test: /\.rs$/, use: [{ loader, options }] }` | — | Rust source loader; Webpack watch uses a generated runtime marker |
 
