@@ -11,7 +11,13 @@ import { applyWatchEvent, createWatchEventState } from "./helpers/watch-events.m
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const temporary = mkdtempSync(resolve(tmpdir(), "vooya-rust-bundlers-"));
-const packages = ["compiler", "core", "provider-rust", "build-core", "vue", "react", "webpack", "rspack"];
+const common = ["compiler", "core", "provider-rust", "build-core"];
+const frameworks = {
+  solid: { "solid-js": "1.9.15" },
+  svelte: { svelte: "5.56.10" },
+  vue: { vue: "3.5.30" },
+  react: { react: "19.0.0", "react-dom": "19.0.0" },
+};
 const vueApp = `import { createApp, h, ref } from "vue";
 import Counter from "../Counter.rs";
 import { useCart } from "../Store.rs";
@@ -20,7 +26,7 @@ const Island = { setup() {
   const selected = ref(-1);
   return () => h("section", [
     h(Counter, { count: state.value?.count ?? 0, onSelected: (value) => { selected.value = value; } }),
-    h("span", "Selected " + selected.value), h("button", { id: "add", onClick: () => add(1) }, "Add"),
+    h("span", "Selected " + selected.value), h("button", { id: "add", disabled: !state.value, onClick: () => add(1) }, "Add"),
   ]);
 }};
 createApp({ setup() {
@@ -36,7 +42,7 @@ function Island() {
   const [selected, setSelected] = useState(-1);
   return h("section", null,
     h(Counter, { count: state?.count ?? 0, onSelected: setSelected }),
-    h("span", null, "Selected " + selected), h("button", { id: "add", onClick: () => add(1) }, "Add"));
+    h("span", null, "Selected " + selected), h("button", { id: "add", disabled: !state, onClick: () => add(1) }, "Add"));
 }
 function App() {
   const [visible, setVisible] = useState(true);
@@ -45,19 +51,23 @@ function App() {
 createRoot(document.getElementById("app")).render(h(App));`;
 try {
   mkdirSync(resolve(temporary, "packages"));
-  const packed = packages.map((name) => pack(name));
-  for (const bundler of ["webpack", "rspack"]) {
-    for (const framework of ["vue", "react"]) {
+  const bundlers = ["webpack", "rspack"];
+  const packages = [...common, ...Object.keys(frameworks), ...bundlers];
+  const packed = new Map(packages.map((name) => [name, pack(name)]));
+  for (const framework of Object.keys(frameworks)) {
+    for (const bundler of bundlers) {
       const project = resolve(temporary, `${bundler}-${framework}`);
+      console.log(`Testing packed ${bundler} + ${framework}`);
       prepare(project, bundler, framework);
-      run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", ...packed.filter((file) => !file.includes(`vooya-${bundler === "webpack" ? "rspack" : "webpack"}-`))], project);
+      const tarballs = [...common, framework, bundler].map((name) => packed.get(name));
+      run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs], project);
       run("npm", ["run", "build"], project);
       const declaration = readFileSync(resolve(project, ".vooya/types/Counter.d.rs.ts"), "utf8");
       assert.match(declaration, /count: number/);
       assert.match(readFileSync(resolve(project, ".vooya/types/Store.d.rs.ts"), "utf8"), /useCart/);
       assert.ok(readdirSync(resolve(project, "dist")).some((name) => name.endsWith(".wasm")));
       await verify(project);
-      await verifyWatch(project, bundler, framework);
+      if (framework === "vue" || framework === "react") await verifyWatch(project, bundler, framework);
       console.log(`Verified packed ${bundler} ${framework}: .rs component, scoped CSS, Store, props/events, unmount/remount, sourceRoot dot.`);
     }
   }
@@ -68,7 +78,7 @@ try {
 
 function prepare(project, bundler, framework) {
   mkdirSync(resolve(project, "src"), { recursive: true });
-  // Both frameworks use the same real Rust contract; Store declarations include named snapshot types.
+  // All frameworks use the same real Rust contract; Store declarations include named snapshot types.
   cpSync(resolve(root, "tests/fixtures/rust-solid/src/Counter.rs"), resolve(project, "Counter.rs"));
   cpSync(resolve(root, "tests/fixtures/rust-solid/src/Store.rs"), resolve(project, "Store.rs"));
   const counterPath = resolve(project, "Counter.rs");
@@ -77,17 +87,28 @@ function prepare(project, bundler, framework) {
     .replace('<button>{label}</button>', '<button class="rust-counter">{label}</button>'));
   writeFileSync(resolve(project, "Counter.css"), ".rust-counter { color: rgb(5, 103, 89); }\n");
   writeFileSync(resolve(project, "index.html"), '<!doctype html><div id="app"></div>');
-  writeFileSync(resolve(project, "src/main.js"), framework === "vue" ? vueApp : reactApp);
+  const fixtures = resolve(root, "tests/fixtures/rust-bundlers");
+  if (framework === "solid" || framework === "svelte") {
+    cpSync(resolve(fixtures, `${framework}.js`), resolve(project, "src/main.js"));
+    if (framework === "svelte") cpSync(resolve(fixtures, "App.svelte"), resolve(project, "src/App.svelte"));
+  } else {
+    writeFileSync(resolve(project, "src/main.js"), framework === "vue" ? vueApp : reactApp);
+  }
   const deps = bundler === "webpack"
     ? { webpack: "5.109.2", "webpack-cli": "7.2.2", "html-webpack-plugin": "5.6.3", "style-loader": "4.0.0", "css-loader": "7.1.2" }
     : { "@rspack/core": "2.1.10", "@rspack/cli": "2.1.10" };
+  if (framework === "svelte") deps["svelte-loader"] = "3.2.4";
   writeFileSync(resolve(project, "package.json"), JSON.stringify({
     private: true, type: "module", scripts: { build: `${bundler} --mode production --config bundler.config.mjs` },
-    dependencies: { vue: "3.5.30", react: "19.0.0", "react-dom": "19.0.0" }, devDependencies: deps,
+    dependencies: frameworks[framework], devDependencies: deps,
   }, null, 2));
   const imports = bundler === "webpack"
     ? 'import HtmlPlugin from "html-webpack-plugin";\nimport { vooyaWebpack as integration } from "@vooya/webpack";'
     : 'import { rspack } from "@rspack/core";\nimport { vooyaRspack as integration } from "@vooya/rspack";\nconst HtmlPlugin = rspack.HtmlRspackPlugin;';
+  // Compile both the consumer component and the packaged @vooya/svelte host.
+  const svelteRule = framework === "svelte"
+    ? '{ test: /\\.svelte$/, loader: "svelte-loader", options: { hotReload: false, emitCss: false } },'
+    : "";
   writeFileSync(resolve(project, "bundler.config.mjs"), `${imports}
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -96,7 +117,8 @@ const vooya = integration({ framework: ${JSON.stringify(framework)}, rust: { sou
 export default {
   context: root, entry: "./src/main.js", output: { path: resolve(root, "dist"), clean: true },
   experiments: { asyncWebAssembly: true${bundler === "rspack" ? ", css: true" : ""} },
-  module: { rules: [vooya.rule(), { test: /\\.css$/, ${bundler === "webpack" ? 'use: ["style-loader", "css-loader"]' : 'type: "css/auto"'} }] },
+  ${framework === "svelte" ? 'resolve: { conditionNames: ["svelte", "browser", "..."] },' : ""}
+  module: { rules: [vooya.rule(), ${svelteRule} { test: /\\.css$/, ${bundler === "webpack" ? 'use: ["style-loader", "css-loader"]' : 'type: "css/auto"'} }] },
   plugins: [vooya, new HtmlPlugin({ template: "index.html" })],
 };\n`);
 }
@@ -128,15 +150,19 @@ async function verify(project, label = "Count", color = "rgb(5, 103, 89)") {
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(`http://127.0.0.1:${server.address().port}`);
-    await page.getByRole("button", { name: `${label}: 0`, exact: true }).waitFor();
+    // A zero prop alone can also mean the async Store is still loading.
+    async function verifyFreshStore() {
+      await page.getByRole("button", { name: `${label}: 0`, exact: true }).waitFor();
+      await page.locator("#add").click();
+      await page.getByRole("button", { name: `${label}: 1`, exact: true }).waitFor();
+      await page.getByText("Selected 1", { exact: true }).waitFor();
+    }
+    await verifyFreshStore();
     assert.equal(await page.locator(".rust-counter").evaluate((node) => getComputedStyle(node).color), color);
-    await page.locator("#add").click();
-    await page.getByRole("button", { name: `${label}: 1`, exact: true }).waitFor();
-    await page.getByText("Selected 1", { exact: true }).waitFor();
     await page.locator("#toggle").click();
     await page.locator(".rust-counter").waitFor({ state: "detached" });
     await page.locator("#toggle").click();
-    await page.getByRole("button", { name: `${label}: 0`, exact: true }).waitFor();
+    await verifyFreshStore();
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

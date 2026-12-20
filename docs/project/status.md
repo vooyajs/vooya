@@ -197,8 +197,8 @@ See [the release guide](../maintainers/releases.md).
 - Rust Store schema/declarations and generated `.rs` Store modules are
   available for Vue, React, Solid, and Svelte. Browser-level interaction is
   covered by `test:rust-vue`, `test:rust-react`, `test:rust-solid`, and
-  `test:rust-svelte`; Solid and Svelte claims remain limited to their Vite 7
-  fixtures and named adapter tests.
+  `test:rust-svelte`. The [compatibility matrix](./compatibility.md#experimental-solid-and-svelte-production-builds)
+  also records the experimental Solid and Svelte production checks on Webpack and Rspack.
 - The public `vooya` Cargo authoring crate is copied into the packed
   `@vooya/core` source bundle during the package build, so clean npm consumers
   can compile `.rs` files without a checkout of this repository. It is not a

@@ -15,21 +15,21 @@
       "id": "solid-svelte-experimental",
       "statement": "Solid and Svelte adapters remain experimental.",
       "status": "experimental",
-      "scope": "Named Vite and Chromium fixtures only; no clean registry-consumer claim.",
+      "scope": "Named Vite fixtures and Chromium production checks on Webpack 5 and Rspack 2 using packed source consumers.",
       "documents": ["docs/project/compatibility.md"],
-      "evidence": [{ "kind": "command", "value": "test:rust-solid" }, { "kind": "command", "value": "test:rust-svelte" }],
+      "evidence": [{ "kind": "command", "value": "test:rust-solid" }, { "kind": "command", "value": "test:rust-svelte" }, { "kind": "command", "value": "test:rust-bundlers" }],
       "owner": "project/compatibility",
-      "reviewed": "0.2.0-alpha.1"
+      "reviewed": "main"
     },
     {
       "id": "webpack-rspack-rust-source",
       "statement": "Webpack and Rspack Rust-file integrations are bounded alpha evidence.",
       "status": "experimental",
-      "scope": "Named Vue/React source-tarball fixtures; not a blanket bundler or browser claim.",
+      "scope": "Vue/React production and watch fixtures plus experimental Solid/Svelte production builds in Chromium from source tarballs.",
       "documents": ["docs/project/compatibility.md"],
       "evidence": [{ "kind": "command", "value": "test:rust-bundlers" }],
       "owner": "project/compatibility",
-      "reviewed": "0.2.0-alpha.1"
+      "reviewed": "main"
     },
     {
       "id": "precompiled-package-builder",

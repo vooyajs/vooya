@@ -57,8 +57,8 @@ normal live reload behavior after successful Rust rebuilds.
 
 Rust-file acceptance runs with `npm run test:rust-bundlers`: packed packages,
 Webpack 5.109.2, Vue/React, scoped CSS, Store actions, props/events, and
-unmount/remount. Solid/Svelte are accepted framework selections but do not yet
-have Webpack browser acceptance. The Vue and React Rust-file fixtures also check watch
+unmount/remount. The same command checks experimental Solid and Svelte production
+builds in Chromium. The Vue and React Rust-file fixtures also check watch
 error recovery, stylesheet edits, newly added Rust modules, and that generated
 assets do not cause a rebuild loop. The additional production and
 watch/recovery fixtures now use Rust sources.
