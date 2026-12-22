@@ -58,7 +58,7 @@ Vue 应用消费 Store 的主入口，返回 `{ state, ...typedActions }`；`sta
 | 导出/参数 | 类型/取值 | 默认值 | 何时使用 | 当前边界/最小例子 |
 | --- | --- | --- | --- | --- |
 | Generated hook | `useName(options?)` | — | 消费 `#[voo::store]` `.rs` | `const { state, add } = useCart()`；已发布包的 action 返回 `void`；未发布源码支持[类型化返回值](../concepts/store.md) |
-| `options` | `VooyaStoreOptions` | `{}` | 观察创建失败并配置适配器行为 | generated hook 自动拥有并释放实例 |
+| `options` | `Omit<VooyaStoreOptions, "disposeOnUnmount">` | `{}` | 观察创建失败并配置适配器行为 | generated hook 自动拥有并释放实例；手动控制释放请用 `useVooyaStore` |
 
 ### `useVooyaStore(source, options?)`（高级 API）
 

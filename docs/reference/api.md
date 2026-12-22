@@ -68,7 +68,7 @@ the primary Store API for Vue application code; `state` is a readonly reactive
 | Export / parameter | Type / values | Default | When to use | Current boundary / minimal example |
 | --- | --- | --- | --- | --- |
 | Generated hook | `useName(options?)` | — | Consume a `#[voo::store]` `.rs` file | `const { state, add } = useCart()`; published actions return `void`; unreleased source preserves [typed results](../concepts/store.md#contract) |
-| `options` | `VooyaStoreOptions` | `{}` | Observe creation failures and configure adapter behavior | Generated hook owns and disposes its instance |
+| `options` | `Omit<VooyaStoreOptions, "disposeOnUnmount">` | `{}` | Observe creation failures and configure adapter behavior | Generated hook owns and disposes its instance; use `useVooyaStore` for manual disposal ownership |
 
 ### `useVooyaStore(source, options?)` (advanced)
 
