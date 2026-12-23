@@ -1,0 +1,23 @@
+docs/README.md
+  s_d83f23275385a7::t_70c9b70045b251 89
+docs/project/status.md
+  s_d83f23275385a7::t_5a6996d63dfaa2 195-197
+docs/rfcs/0012-typed-buffers.md
+  s_d83f23275385a7::t_797bf893320c46 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "8481801449e2dc1c6284b844548dd69d5c702033",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
