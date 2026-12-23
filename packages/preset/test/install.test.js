@@ -9,6 +9,7 @@ import test from "node:test";
 import { downloadVerified } from "../lib/download.js";
 import { acquireInstallLock } from "../lib/lock.js";
 import { platformManifest, RUST_VERSION } from "../lib/manifest.js";
+import { renameIntoPlace } from "../lib/rename.js";
 
 const temporary = () => mkdtempSync(join(tmpdir(), "vooya-preset-test-"));
 test("verifies streamed downloads before publishing and removes failed partials", async () => {
@@ -96,4 +97,44 @@ test("managed Windows library paths leave room for the MSVC linker", () => {
   assert.ok(library.length < 240, `MSVC library path is too long: ${library.length}`);
   assert.match(manifest.cacheKey, /^v1-[0-9a-f]{16}$/);
   assert.notEqual(manifest.cacheKey, platformManifest("darwin", "x64").cacheKey);
+});
+
+test("cache publish retries transient Windows rename locks", () => {
+  const removed = [];
+  const sleeps = [];
+  let calls = 0;
+  const transient = Object.assign(new Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+  renameIntoPlace("staging", "cache", {
+    attempts: 3,
+    baseDelayMs: 10,
+    rename() { calls += 1; if (calls < 3) throw transient; },
+    remove(path) { removed.push(path); },
+    sleep(ms) { sleeps.push(ms); },
+  });
+  assert.equal(calls, 3);
+  assert.deepEqual(removed, ["cache", "cache"]);
+  assert.deepEqual(sleeps, [10, 20]);
+});
+
+test("cache publish surfaces non-transient rename errors immediately", () => {
+  let calls = 0;
+  const fatal = Object.assign(new Error("EINVAL: invalid argument, rename"), { code: "EINVAL" });
+  assert.throws(() => renameIntoPlace("staging", "cache", {
+    rename() { calls += 1; throw fatal; },
+    remove() {},
+    sleep() {},
+  }), /EINVAL/);
+  assert.equal(calls, 1);
+});
+
+test("cache publish stops after the bounded attempts", () => {
+  let calls = 0;
+  const transient = Object.assign(new Error("EBUSY"), { code: "EBUSY" });
+  assert.throws(() => renameIntoPlace("staging", "cache", {
+    attempts: 2,
+    rename() { calls += 1; throw transient; },
+    remove() {},
+    sleep() {},
+  }), /EBUSY/);
+  assert.equal(calls, 2);
 });
