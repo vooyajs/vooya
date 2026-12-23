@@ -537,3 +537,15 @@ test("validates shared snapshot DAGs once without losing opaque or recursive che
   assert.equal(result.signal, null);
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
+
+test("legacy payload names cannot shadow declaration helpers", () => {
+  for (const name of ["Omit", "Readonly", "Promise"]) {
+    const types = [{ version: 1, kind: "type", id: `${name}:to`, name, direction: "to", shape: { kind: "struct", fields: [{ name: "id", type: "i32" }] } }];
+    const store = { version: 1, kind: "store", id: "cart::Cart", name: "Cart", snapshot: name, actions: [] };
+    for (const framework of ["vue", "react", "solid", "svelte"]) {
+      const code = generateRustStoreDeclaration(store, framework, types);
+      assert.doesNotMatch(code, new RegExp(`export interface ${name} `));
+      assert.match(code, new RegExp(`export interface ${name}2 `));
+    }
+  }
+});
