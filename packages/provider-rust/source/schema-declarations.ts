@@ -26,7 +26,7 @@ const ERROR_STAGE_UNION = '"load" | "mount" | "update" | "dispose"';
 
 // Generated imports and container helpers must not be shadowed by authored types.
 const DECLARATION_HELPERS = [
-  "Array", "Record", "Readonly", "Promise", "Ref", "Accessor", "Readable", "VooyaStoreOptions",
+  "Array", "Record", "Readonly", "Omit", "Promise", "Ref", "Accessor", "Readable", "VooyaStoreOptions",
   "Component", "ComponentType", "DefineComponent", "ComponentOptionsMixin",
 ];
 
@@ -175,9 +175,10 @@ function compareText(a: string, b: string): number {
 /** Allocate before rendering so every member of a collision is renamed,
  * independently of schema or field traversal order. */
 function allocateTypeNames(types: RustTypeSchema[]): Map<RustTypeSchema, string> {
-  const counts = new Map<string, number>();
+  // A helper name counts as a collision, so its type is renamed below.
+  const counts = new Map<string, number>(DECLARATION_HELPERS.map((name) => [name, 1]));
   for (const type of types) counts.set(type.name, (counts.get(type.name) ?? 0) + 1);
-  const used = new Set(types.filter((type) => counts.get(type.name) === 1).map((type) => type.name));
+  const used = new Set([...DECLARATION_HELPERS, ...types.filter((type) => counts.get(type.name) === 1).map((type) => type.name)]);
   const aliases = new Map<RustTypeSchema, string>();
   for (const type of [...types].sort((a, b) => compareText(a.group ?? "", b.group ?? "") || compareText(a.id, b.id))) {
     if (counts.get(type.name) === 1) {
