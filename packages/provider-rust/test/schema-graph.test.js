@@ -174,7 +174,7 @@ test("reader rejects malformed action result metadata while reading legacy void 
 });
 
 test("resolved payload names cannot merge with Store interfaces or shadow declaration helpers", () => {
-  const names = ["ReplayStore", "ReplaySnapshot", "Readonly", "Ref", "Accessor", "Readable", "VooyaStoreOptions", "Array", "Record", "Promise"];
+  const names = ["ReplayStore", "ReplaySnapshot", "Readonly", "Ref", "Accessor", "Readable", "VooyaStoreOptions", "Array", "Record", "Promise", "Omit"];
   const types = names.map(name => type(`app::${name}`, [field("values", { kind: "vec", value: scalar("u32") })], "to"));
   const input = store(scalar("u32"));
   input.actions = names.map((name, index) => ({ name: `result${index}`, params: [], result: name, resultAbi: named(`app::${name}`, "to") }));

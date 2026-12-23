@@ -26,7 +26,7 @@ const ERROR_STAGE_UNION = '"load" | "mount" | "update" | "dispose"';
 
 // Generated imports and container helpers must not be shadowed by authored types.
 const DECLARATION_HELPERS = [
-  "Array", "Record", "Readonly", "Promise", "Ref", "Accessor", "Readable", "VooyaStoreOptions",
+  "Array", "Record", "Readonly", "Omit", "Promise", "Ref", "Accessor", "Readable", "VooyaStoreOptions",
   "Component", "ComponentType", "DefineComponent", "ComponentOptionsMixin",
 ];
 
