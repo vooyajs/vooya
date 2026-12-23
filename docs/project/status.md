@@ -192,8 +192,9 @@ See [the release guide](../maintainers/releases.md).
 - Props, event payloads, action arguments, and store snapshots share the
   owned ABI v1 mapping for finite numbers, bigint, nullability, vectors,
   tuples, and string-key maps. User-defined recursive schemas, borrowed
-  values, arbitrary generics, non-string maps, and TypedArray transport remain
-  outside the current boundary.
+  values, arbitrary generics, non-string maps, and zero-copy TypedArray views remain
+  outside the current boundary. Current source adds copied typed arrays
+  through `voo::Buffer<T>` ([RFC 0012](../rfcs/0012-typed-buffers.md)).
 - Rust Store schema/declarations and generated `.rs` Store modules are
   available for Vue, React, Solid, and Svelte. Browser-level interaction is
   covered by `test:rust-vue`, `test:rust-react`, `test:rust-solid`, and

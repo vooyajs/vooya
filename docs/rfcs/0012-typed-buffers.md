@@ -37,6 +37,6 @@ changing a published TypeScript type. An explicit wrapper is additive: existing
   because they are invalidated when that memory grows.
 - Input must be the exact typed-array class; a plain array or another element
   type is rejected with an ABI error.
-- 64-bit element types and `Uint8ClampedArray` are not included.
+- 64-bit integer element types and `Uint8ClampedArray` are not included.
 - The schema gains `{ "kind": "buffer", "name": "<element>" }`. A provider
   older than the Rust runtime rejects that record, so update both together.

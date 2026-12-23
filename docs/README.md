@@ -86,7 +86,7 @@ substitute for the current guides.
 Open a GitHub issue titled `RFC: <proposal>` first. The issue is where options,
 compatibility effects, acceptance gates, and the maintainer decision are
 recorded. After a decision, maintainers may add a numbered document here; bugs,
-chores, and implementation tasks do not consume RFC numbers. RFC 0012 is the
+chores, and implementation tasks do not consume RFC numbers. RFC 0013 is the
 next available number.
 
 - [RFC 0001: component islands](rfcs/0001-component-islands.md)
