@@ -1,0 +1,21 @@
+packages/provider-rust/test/schema-declarations.test.js
+  s_d83f23275385a7::t_c30002950a0806 540-551
+packages/provider-rust/source/schema-declarations.ts
+  s_d83f23275385a7::t_3c80532d800cd9 178-179,181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "d6d0852c267532de66b76a0bf206876d966f8ae6",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
