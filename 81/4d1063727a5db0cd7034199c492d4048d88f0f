@@ -1,0 +1,58 @@
+tests/fixtures/rust-react/src/action-results.ts
+  s_d83f23275385a7::t_98da34de914344 22,24,26
+  s_d83f23275385a7::t_d8a4c5587d856a 19-21,23,25,27-31,40
+crates/vooya/tests/schema_usage.rs
+  s_d83f23275385a7::t_88bb4a2aa34d3e 59-71
+tests/rust-snapshot-diagnostics.mjs
+  s_d83f23275385a7::t_d082f5bbaf2170 63,74
+packages/provider-rust/source/schema-declarations.ts
+  s_d83f23275385a7::t_88bb4a2aa34d3e 329-332,334,337
+docs/project/status.md
+  s_d83f23275385a7::t_d082f5bbaf2170 17-18
+docs/guide/rust-file-authoring.md
+  s_d83f23275385a7::t_d082f5bbaf2170 276-278,281
+docs/project/known-limitations.md
+  s_d83f23275385a7::t_d082f5bbaf2170 64
+docs/reference/api.md
+  s_d83f23275385a7::t_d082f5bbaf2170 107-108
+tests/fixtures/rust-react/src/Store.rs
+  s_d83f23275385a7::t_98da34de914344 64-74
+docs/concepts/store.md
+  s_d83f23275385a7::t_d082f5bbaf2170 96-97,132
+crates/vooya/Cargo.toml
+  s_d83f23275385a7::t_88bb4a2aa34d3e 14
+crates/vooya/src/lib.rs
+  s_d83f23275385a7::t_88bb4a2aa34d3e 23
+packages/provider-rust/source/schema.ts
+  s_d83f23275385a7::t_88bb4a2aa34d3e 80,383-384
+docs/rfcs/0013-async-store-actions.md
+  s_d83f23275385a7::t_d082f5bbaf2170 1-46
+.changeset/async-store-actions.md
+  s_d83f23275385a7::t_d082f5bbaf2170 1-8
+docs/README.md
+  s_d83f23275385a7::t_d082f5bbaf2170 89,101
+tests/rust-react-source.mjs
+  s_d83f23275385a7::t_d8a4c5587d856a 88
+crates/vooya-macros/src/lib.rs
+  s_d83f23275385a7::t_88bb4a2aa34d3e 258-265,269-272,277,279,283-287,345-346,373-393
+packages/provider-rust/test/schema-graph.test.js
+  s_d83f23275385a7::t_d082f5bbaf2170 222-233
+Cargo.lock
+  s_d83f23275385a7::t_778333df6a66d4 281
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "814d1063727a5db0cd7034199c492d4048d88f0f",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
