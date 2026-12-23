@@ -78,6 +78,27 @@ checks. Start with the smallest meaningful check, then cover affected callers.
   commands, results, and checks not run; do not describe CI as passed before it
   has finished on the relevant commit.
 
+## Land reviewed pull requests as a batch
+
+Maintainers can land several reviewed pull requests with one CI run instead of
+one run per PR. Contributor commits and authorship are preserved.
+
+1. Review each PR on its own first: read the diff, confirm the claim against
+   `main`, and close PRs that are stale or out of scope with a short reason.
+2. Create `chore/land-batch-<date>` from `origin/main`. For each accepted PR run
+   `git fetch origin pull/<n>/head:pr-<n>` and
+   `git merge --no-ff pr-<n> -m "Merge pull request #<n>: <title>"`.
+   Do not squash or rebase. Leave a PR out of the batch if it conflicts.
+3. Run the affected package tests locally, push the branch, and open one PR to
+   `main` that lists the included PRs and the review notes.
+4. If a check fails, find the PR that caused it, rebuild the branch without
+   that PR, and comment on the original PR. Do not patch a contributor's change
+   inside the batch.
+5. Read the automated review comments on the batch PR. Fix valid findings in a
+   follow-up PR so the batch lands exactly what CI tested.
+6. When CI is green, merge the batch PR with a merge commit. GitHub then marks
+   every included PR as merged. Delete the batch branch.
+
 ## Prepare the contribution
 
 - Published source, API, and dependency changes need package-scoped changesets.
