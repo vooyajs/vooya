@@ -1,0 +1,27 @@
+packages/provider-rust/source/schema-declarations.ts
+  s_d83f23275385a7::t_56e62f85e3c705 29
+packages/provider-rust/test/schema-graph.test.js
+  s_d83f23275385a7::t_56e62f85e3c705 177
+.changeset/reserve-omit-helper.md
+  s_d83f23275385a7::t_4759d4ef281cfb 1-6
+docs/reference/api.md
+  s_d83f23275385a7::t_18cc7a925123f3 71
+docs/zh-CN/reference/api.md
+  s_d83f23275385a7::t_43e4a95d669a27 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "a866b9619527bf33fdbaaa41a7ce7e53f5a08666",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
