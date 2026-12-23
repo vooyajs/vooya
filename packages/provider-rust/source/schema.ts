@@ -77,7 +77,7 @@ export interface RustStoreSchema {
   id: string;
   name: string;
   group?: string | null;
-  actions: Array<{ name: string; params: RustSchemaParameter[]; result?: string | null; resultAbi?: RustAbiType | null; resultSource?: RustSchemaSource }>;
+  actions: Array<{ name: string; params: RustSchemaParameter[]; result?: string | null; resultAbi?: RustAbiType | null; resultSource?: RustSchemaSource; async?: boolean }>;
   snapshot?: string | null;
   snapshotSource?: RustSchemaSource;
   snapshotAbi?: RustAbiType;
@@ -380,7 +380,8 @@ function isActions(value: unknown): boolean {
     const action = method as unknown as Record<string, unknown>;
     return (action.result == null || (typeof action.result === "string" && !!action.result && isAbiType(action.resultAbi)))
       && (action.resultAbi == null || (typeof action.result === "string" && isAbiType(action.resultAbi)))
-      && (action.resultSource === undefined || isSchemaSource(action.resultSource));
+      && (action.resultSource === undefined || isSchemaSource(action.resultSource))
+      && (action.async === undefined || typeof action.async === "boolean");
   });
 }
 

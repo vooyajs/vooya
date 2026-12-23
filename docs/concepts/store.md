@@ -93,7 +93,8 @@ custom integrations, shared instances, and adapter authors. They are not the pri
 for ordinary application code.
 
 The current ABI creates state from Rust's `Default` implementation. Constructor
-props and async actions are outside ABI v1. Snapshot fields, action arguments,
+props are outside ABI v1; async actions exist only in unreleased source
+([RFC 0013](../rfcs/0013-async-store-actions.md)). Snapshot fields, action arguments,
 and return values must use the shared owned ABI mapping. See the [API
 reference](../reference/api.md) for adapter options and the [Rust authoring
 guide](../guide/rust-file-authoring.md) for the complete role syntax.
@@ -128,7 +129,7 @@ snapshot stays `unknown` unless the output conversion supplies metadata. See the
 | --- | --- | --- | --- |
 | Snapshot | Rust → Host | Read current serializable state | Cached output is published through the store subscription |
 | Subscription | Rust → Host | Notify the adapter after a snapshot change | Every subscription is disposable |
-| Action | Host → Rust | Run a declared synchronous state transition | Arguments and successful results use owned ABI v1; async actions are not supported |
+| Action | Host → Rust | Run a declared synchronous state transition | Arguments and successful results use owned ABI v1; async actions are unreleased source |
 | Dispose | Host → Rust | Release listeners and owned resources | The owner must call it for shared instances |
 
 The Rust runtime has internal domain-listener helpers, but they are not exposed

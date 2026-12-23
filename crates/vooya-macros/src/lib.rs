@@ -255,22 +255,36 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         })
         .collect::<Vec<_>>();
     for method in &action_methods {
-        if method.sig.asyncness.is_some() || !method.sig.generics.params.is_empty() {
-            return syn::Error::new_spanned(&method.sig, "Store actions must be synchronous and non-generic; return supported owned ABI values")
+        if !method.sig.generics.params.is_empty() {
+            return syn::Error::new_spanned(&method.sig, "Store actions must be non-generic; return supported owned ABI values")
+                .into_compile_error().into();
+        }
+        // A future must not hold `&mut self` across an await, so an async
+        // action receives the Store handle and commits through `dispatch`.
+        if method.sig.asyncness.is_some() && !matches!(method.sig.inputs.first(), Some(FnArg::Typed(_))) {
+            return syn::Error::new_spanned(&method.sig, "Async Store actions take `store: voo::Store<Self>` as their first parameter instead of a `self` receiver")
                 .into_compile_error().into();
         }
     }
+    // The Store handle of an async action is not a host parameter.
+    let host_inputs = |method: &syn::ImplItemFn| -> Punctuated<FnArg, Token![,]> {
+        method.sig.inputs.iter().skip(usize::from(method.sig.asyncness.is_some())).cloned().collect()
+    };
     let mut expressions = SchemaExpressions::default();
     let actions = action_methods
         .iter()
         .map(|method| {
-            json!({
+            let mut action = json!({
                 "name": method.sig.ident.to_string(),
-                "params": expressions.parameters(&method.sig.inputs, AbiDirection::From, Some(&store_type)),
+                "params": expressions.parameters(&host_inputs(method), AbiDirection::From, Some(&store_type)),
                 "result": action_value_type(&method.sig.output).map(|ty| type_name(&ty)),
                 "resultAbi": action_value_type(&method.sig.output).map(|ty| expressions.ty(&ty, AbiDirection::To, Some(&store_type))),
                 "resultSource": schema_source(method.sig.output.span()),
-            })
+            });
+            if method.sig.asyncness.is_some() {
+                action["async"] = json!(true);
+            }
+            action
         })
         .collect::<Vec<_>>();
     let snapshot_method = item.items.iter().find_map(|member| match member {
@@ -328,7 +342,8 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         let mut js_parameters = Vec::new();
         let mut decoded_parameters = Vec::new();
         let mut call_parameters = Vec::new();
-        for (index, input) in method.sig.inputs.iter().filter_map(|input| match input {
+        let inputs = host_inputs(method);
+        for (index, input) in inputs.iter().filter_map(|input| match input {
             FnArg::Typed(input) => Some(input),
             FnArg::Receiver(_) => None,
         }).enumerate() {
@@ -355,6 +370,27 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         } else {
             quote! { ::core::result::Result::Ok(::vooya::__private::wasm_bindgen::JsValue::UNDEFINED) }
         };
+        if method.sig.asyncness.is_some() {
+            let question = returns_result.then(|| quote!(?));
+            // Decoding and handle errors reject the promise like action errors.
+            return quote! {
+                #[::vooya::__private::wasm_bindgen::prelude::wasm_bindgen]
+                pub fn #export_name(handle: u32, #(#js_parameters),*) -> ::vooya::__private::js_sys::Promise {
+                    let __voo_store = #handles_name.with(|handles| {
+                        let handles = handles.borrow();
+                        let Some(Some(existing)) = handles.get(handle as usize) else {
+                            return ::core::result::Result::Err(::vooya::abi_error("invalid store handle"));
+                        };
+                        ::core::result::Result::Ok(existing.store.clone())
+                    });
+                    ::vooya::__private::wasm_bindgen_futures::future_to_promise(async move {
+                        #(#decoded_parameters)*
+                        let __voo_result = <#store_type>::#method_name(__voo_store?, #(#call_parameters),*).await #question;
+                        #encode
+                    })
+                }
+            };
+        }
         quote! {
             #[::vooya::__private::wasm_bindgen::prelude::wasm_bindgen]
             pub fn #export_name(handle: u32, #(#js_parameters),*) -> ::core::result::Result<::vooya::__private::wasm_bindgen::JsValue, ::vooya::__private::wasm_bindgen::JsValue> {

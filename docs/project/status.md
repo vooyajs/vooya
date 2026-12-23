@@ -14,7 +14,8 @@ Current source adds [compiler-resolved conversion identities](../contribute/rust
 [independent Rust/WASM artifacts](../guide/isolated-artifacts.md) through Vite.
 These capabilities require matching source-built core/provider packages and are
 not in the registry versions below. Other bundlers retain the single-artifact
-contract. The batch does not add async actions or typed Store domain events.
+contract. The batch does not add typed Store domain events; async actions are
+current-source only ([RFC 0013](../rfcs/0013-async-store-actions.md)).
 Each capability has a named evidence row with its command, package/framework
 boundary and exclusions in the
 [compatibility matrix](./compatibility.md#unreleased-current-source-evidence).
