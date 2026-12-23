@@ -12,6 +12,7 @@ pub enum AbiType {
     Vec(&'static AbiType),
     Map(&'static AbiType),
     Tuple(&'static [AbiType]),
+    Buffer(&'static str),
     Opaque,
     Unsupported(&'static str),
 }
@@ -100,6 +101,10 @@ impl<const N: usize> Encoder<N> {
                     i += 1;
                 }
                 self.byte(b']');
+            }
+            AbiType::Buffer(name) => {
+                self.text("{\"kind\":\"buffer\",\"name\":");
+                self.string(name);
             }
             AbiType::Opaque => self.text("{\"kind\":\"opaque\""),
             AbiType::Unsupported(reason) => {

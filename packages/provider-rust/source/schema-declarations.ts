@@ -1,4 +1,4 @@
-import { generateResolvedTypes, requiredAbi } from "./schema-graph.js";
+import { bufferType, generateResolvedTypes, requiredAbi } from "./schema-graph.js";
 import { VooyaUserError } from "./errors.js";
 import type { RustComponentContract, RustEventsSchema, RustPropsSchema, RustSchemaParameter, RustStoreSchema, RustTypeSchema, RustSchemaSource, RustAbiType } from "./schema.js";
 
@@ -28,6 +28,7 @@ const ERROR_STAGE_UNION = '"load" | "mount" | "update" | "dispose"';
 const DECLARATION_HELPERS = [
   "Array", "Record", "Readonly", "Promise", "Ref", "Accessor", "Readable", "VooyaStoreOptions",
   "Component", "ComponentType", "DefineComponent", "ComponentOptionsMixin",
+  ...["u8", "i8", "u16", "i16", "u32", "i32", "f32", "f64"].map(bufferType),
 ];
 
 export interface RustSchemaDeclarationInput {

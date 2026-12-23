@@ -205,6 +205,56 @@ impl<T: ToJs> ToJs for Vec<T> {
     }
 }
 
+/// A numeric buffer that crosses the ABI as one typed array instead of a
+/// per-element `number[]`. Each crossing copies the data once.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Buffer<T>(pub Vec<T>);
+
+impl<T> From<Vec<T>> for Buffer<T> {
+    fn from(values: Vec<T>) -> Self {
+        Self(values)
+    }
+}
+
+impl<T> std::ops::Deref for Buffer<T> {
+    type Target = Vec<T>;
+    fn deref(&self) -> &Vec<T> {
+        &self.0
+    }
+}
+
+impl<T> std::ops::DerefMut for Buffer<T> {
+    fn deref_mut(&mut self) -> &mut Vec<T> {
+        &mut self.0
+    }
+}
+
+macro_rules! typed_buffer {
+    ($($type:ty => $array:ident),+ $(,)?) => {$(
+        impl FromJs for Buffer<$type> {
+            const __VOO_SCHEMA: AbiType = AbiType::Buffer(stringify!($type));
+            fn from_js(value: &JsValue) -> Result<Self, JsValue> {
+                value
+                    .dyn_ref::<js_sys::$array>()
+                    .map(|array| Self(array.to_vec()))
+                    .ok_or_else(|| abi_error(concat!("expected ", stringify!($array))))
+            }
+        }
+
+        impl ToJs for Buffer<$type> {
+            const __VOO_SCHEMA: AbiType = AbiType::Buffer(stringify!($type));
+            fn to_js(&self) -> Result<JsValue, JsValue> {
+                Ok(js_sys::$array::from(self.0.as_slice()).into())
+            }
+        }
+    )+};
+}
+
+typed_buffer!(
+    u8 => Uint8Array, i8 => Int8Array, u16 => Uint16Array, i16 => Int16Array,
+    u32 => Uint32Array, i32 => Int32Array, f32 => Float32Array, f64 => Float64Array,
+);
+
 impl<T: FromJs> FromJs for BTreeMap<String, T> {
     const __VOO_SCHEMA: AbiType = AbiType::Map(&T::__VOO_SCHEMA);
     fn from_js(value: &JsValue) -> Result<Self, JsValue> {

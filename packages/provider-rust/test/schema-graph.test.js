@@ -206,3 +206,16 @@ test("output-only Option fields are present while input fields may be omitted", 
     assert.match(input, /value\?: string \| null/);
   }
 });
+
+test("buffers render as typed arrays and reject unknown element types", () => {
+  const buffer = name => ({ kind: "buffer", name });
+  const input = store(buffer("f32"));
+  input.actions = [{ name: "decode", params: [{ name: "bytes", type: "Bytes", abi: buffer("u8") }], result: "Pixels", resultAbi: buffer("u8") }];
+  for (const framework of frameworks) {
+    const code = generateRustStoreDeclaration(input, framework, []);
+    assert.match(code, /ReplaySnapshot = Float32Array/);
+    assert.match(code, /decode\(\.\.\.args: \[Uint8Array\]\): Uint8Array/);
+  }
+  assert.equal(readVooyaSchema(wasm([store(buffer("i16"))])).version, 2);
+  assert.throws(() => readVooyaSchema(wasm([store(buffer("u64"))])), /not a supported record/);
+});

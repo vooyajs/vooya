@@ -97,6 +97,7 @@ next available number.
 - [RFC 0007: Rust-file authoring and ABI v1](rfcs/0007-rust-file-authoring-and-abi-v1.md)
 - [RFC 0008: layer boundary and version roadmap](rfcs/0008-layer-boundary-and-roadmap.md)
 - [RFC 0010: opt-in in-place component updates](rfcs/0010-in-place-component-updates.md)
+- [RFC 0012: typed buffers](rfcs/0012-typed-buffers.md)
 - [RFC 0011: Vooya Lab alpha self-hosting program](rfcs/0011-lab-self-hosting-program.md)
 
 Performance work is recorded separately:
