@@ -1,0 +1,53 @@
+crates/vooya/src/lib.rs
+  s_d83f23275385a7::t_5025d657f651eb 12
+tests/rust-react-source.mjs
+  s_d83f23275385a7::t_9ce3fb60fd05f1 86-88
+packages/provider-rust/source/schema-declarations.ts
+  s_d83f23275385a7::t_1afa333220a969 1
+  s_d83f23275385a7::t_5025d657f651eb 31
+tests/fixtures/rust-react/src/Store.rs
+  s_d83f23275385a7::t_9ce3fb60fd05f1 64-73
+docs/project/known-limitations.md
+  s_d83f23275385a7::t_410080cc53fb57 62-63
+crates/vooya/src/abi.rs
+  s_d83f23275385a7::t_5025d657f651eb 208-257
+crates/vooya/tests/schema_usage.rs
+  s_d83f23275385a7::t_5025d657f651eb 11-12
+docs/guide/rust-file-authoring.md
+  s_d83f23275385a7::t_fd2c8a25ce0964 424
+packages/provider-rust/source/schema.ts
+  s_d83f23275385a7::t_5025d657f651eb 18,346
+tests/fixtures/rust-react/src/action-results.ts
+  s_d83f23275385a7::t_9ce3fb60fd05f1 14-18,27
+packages/provider-rust/source/schema-graph.ts
+  s_d83f23275385a7::t_5025d657f651eb 68,124,149-153
+docs/rfcs/0012-typed-buffers.md
+  s_d83f23275385a7::t_410080cc53fb57 1-42
+.changeset/typed-buffers.md
+  s_d83f23275385a7::t_410080cc53fb57 1-8
+docs/README.md
+  s_d83f23275385a7::t_410080cc53fb57 100
+crates/vooya/src/schema.rs
+  s_d83f23275385a7::t_5025d657f651eb 15,105-107
+  s_d83f23275385a7::t_b3078a6e777f0c 108
+packages/provider-rust/test/schema-graph.test.js
+  s_d83f23275385a7::t_1afa333220a969 209-221
+docs/zh-CN/project/known-limitations.md
+  s_d83f23275385a7::t_fd2c8a25ce0964 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "52d7c49e05fd8c847a80295af7d22df5a80c48c0",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
