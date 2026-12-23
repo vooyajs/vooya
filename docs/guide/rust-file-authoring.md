@@ -398,7 +398,7 @@ import type { VooyaStoreOptions } from "@vooya/vue";
 
 export declare function createCartStore(): Promise<CartStore>;
 export default createCartStore;
-export declare function useCart(options?: VooyaStoreOptions): {
+export declare function useCart(options?: Omit<VooyaStoreOptions, "disposeOnUnmount">): {
   state: Readonly<Ref<CartSnapshot | undefined>>;
   add(...args: [number]): void;
 };
@@ -437,8 +437,11 @@ this first schema slice.
 
 The composable mirrors `getSnapshot()` after each `subscribe()` notification;
 it does not deep-proxy the Rust state or invent a second notification queue.
-`disposeOnUnmount` is explicit because a store may be shared by multiple Vue
-components. The generated TypeScript declaration describes the same
+`disposeOnUnmount` is explicit on `useVooyaStore` because a store may be shared
+by multiple Vue components. The generated `useCart()` hook always owns and
+disposes its instance, so its options type omits `disposeOnUnmount`; use
+`useVooyaStore` directly when manual ownership is needed. The generated
+TypeScript declaration describes the same
 `getSnapshot/subscribe/action/dispose` boundary.
 
 The initial Vite integration targets Vue 3.5+, React 19+, and Vite 7/8. Vue 3.6
