@@ -8,6 +8,7 @@ Vooya 是一个公开 beta 项目，正在验证“传统 Web 应用与 WASM 之
 - [发布线与功能批次](./release-lines.md)：0.1 维护线与可选 0.2 Alpha 的边界。
 - [状态](./status.md)：当前 beta 已经能做什么，以及仍有哪些限制。
 - [兼容性矩阵](./compatibility.md)：框架、bundler、浏览器和工具链证据。
+- [已知限制](./known-limitations.md)：支持、实验、当前源码、不支持与研究边界。
 - [Lab self-hosting 计划（英文原文）](../../rfcs/0011-lab-self-hosting-program.md)：
   本仓库与 Vooya Lab 之间持续的 evidence 和 ownership loop。
 - [语言 provider 研究（英文原文）](../../project/language-provider-research.md)：
