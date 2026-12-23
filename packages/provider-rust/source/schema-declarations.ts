@@ -345,7 +345,10 @@ export function generateRustStoreDeclaration(
       : framework === "svelte"
         ? `Readable<${name}Snapshot | undefined>`
         : `${name}Snapshot | undefined`;
-  const generatedHook = `\nexport declare function use${name}(options?: VooyaStoreOptions): {\n  state: ${name}Snapshot | undefined;\n${hookActions}\n};\n`;
+  const hookOptions = framework === "vue"
+    ? `Omit<VooyaStoreOptions, "disposeOnUnmount">`
+    : "VooyaStoreOptions";
+  const generatedHook = `\nexport declare function use${name}(options?: ${hookOptions}): {\n  state: ${name}Snapshot | undefined;\n${hookActions}\n};\n`;
   const typedGeneratedHook = generatedHook.replace(`state: ${name}Snapshot | undefined;`, `state: ${stateType};`);
   const snapshotNote = opaqueSnapshot ? `/** ${graph ? "Snapshot conversion metadata is opaque (for example, a handwritten ToJs implementation)" : "Snapshot schema metadata is missing"} for one or more values. Those values remain opaque (unknown); no precise ABI shape is asserted. */\n` : "";
   const snapshotAlias = snapshot === `${name}Snapshot` ? "" : `export type ${name}Snapshot = ${snapshot};\n\n`;

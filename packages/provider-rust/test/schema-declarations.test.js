@@ -317,7 +317,8 @@ test("generates framework-specific Rust store exports", () => {
   assert.match(vue, /import type \{ Ref \} from "vue"/);
   assert.match(vue, /export declare function createCartStore\(\): Promise<CartStore>;/);
   assert.match(vue, /export default createCartStore;/);
-  assert.match(vue, /export declare function useCart\(options\?: VooyaStoreOptions\)/);
+  assert.match(vue, /export declare function useCart\(options\?: Omit<VooyaStoreOptions, "disposeOnUnmount">\)/);
+  assert.doesNotMatch(vue, /export declare function useCart\(options\?: VooyaStoreOptions\)/);
   assert.match(vue, /state: Readonly<Ref<CartSnapshot \| undefined>>/);
 
   const react = generateRustStoreDeclaration(store, "react", types);

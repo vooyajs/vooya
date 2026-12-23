@@ -50,14 +50,16 @@ Vue 将未传入的可选 Boolean prop 转成 `false` 的问题。Solid/Svelte �
 | Octane | `0.9.0` | 私有 workspace 实验；不纳入 0.2 | 独立 fixture 使用 plugin 0.2.1、Vite 8.0.16，覆盖 Component/Store 实例隔离、props/event、销毁重建和声明；Node >=22.22.2；尚无 npm 发布或 SSR 承诺 |
 | Vite | `>=7 <9` | 主路径 | Vite 8.2.1 四框架独立打包、类型、生产浏览器和开发恢复验收；Vite 7 保持回归测试 |
 | Vite+ | `1.9.0`，core alias `8.4.0`（Vite `8.4.0`） | Alpha 四框架具名验收 | Vue/React/Solid/Svelte 的干净 tarball 安装、`.rs` 生产构建、Chromium、严格声明检查、dev 重建与错误恢复 |
-| Rspack / Rsbuild | Rspack `>=2.1.10`；Rsbuild `>=2.1.13` | 正式支持 Vue/React | Alpha Rust-file 生产、watch、开发服务器恢复；Rslib 仅验证库构建输出 |
-| Webpack | `>=5` | 正式支持 Vue/React | 5.101.0 生产回归；5.109.2 生产、watch 与开发服务器恢复；Webpack 4 不支持 |
+| Rspack / Rsbuild | Rspack `>=2.1.10`；Rsbuild `>=2.1.13` | 正式支持 Vue/React | Alpha Rust-file 生产、watch、开发服务器恢复；Solid/Svelte 另有实验性生产构建验收（见下文）；Rslib 仅验证库构建输出 |
+| Webpack | `>=5` | 正式支持 Vue/React | 5.101.0 生产回归；5.109.2 生产、watch 与开发服务器恢复；Solid/Svelte 另有实验性生产构建验收（见下文）；Webpack 4 不支持 |
 | Vue Vapor | Vue 3.6.0-beta.17 + Vite 8.2.1 | Experimental | 需要 Vue 的 `vaporInteropPlugin`，不是 Vooya 自己的 renderer |
 
-Solid 这一行只说明当前 Vite 7 + Chromium fixture 与 adapter unit test 的证据，
-Alpha 另有 Vite 8 packed 证据；不推导 Rspack/Webpack、SSR、hydration 或其他浏览器已经兼容。
-Svelte 这一行同样只说明具名 Vite 7 + Chromium fixture；不推导 Svelte 3/4、
-SvelteKit、SSR/hydration、Rspack/Webpack 或其他浏览器已经兼容。fixture
+Solid 这一行说明当前 Vite 7 + Chromium fixture 与 adapter unit test 的证据，
+Alpha 另有 Vite 8 packed 证据；Solid/Svelte 还各有 Webpack/Rspack 实验性生产构建验收
+（见下文“实验性 Solid 和 Svelte 生产构建”），但仍为实验性支持，不推导 SSR、hydration
+或其他浏览器已经兼容。
+Svelte 这一行同样说明具名 Vite 7 + Chromium fixture 的证据；不推导 Svelte 3/4、
+SvelteKit 或 SSR/hydration 已经兼容。fixture
 在卸载子组件后断言 Component handle 与 generated Store 各调用一次 `dispose()`。
 
 当前 main 的 `test:vite-plus-frameworks` 还覆盖快速连续保存及宿主组件更新；Rust 编辑使用整页刷新，
@@ -78,17 +80,19 @@ Vue/React 的 Rust Component、Store、props/event、scoped CSS、生成声明�
 Webpack 包含 path dependency 修改和快速保存，Rspack 的 path dependency 修改仍需重启开发服务器。
 这三条验收命令都在 PR 的 integration compatibility 工作流中持续运行。
 
+具名浏览器证据为 Chromium。Rsbuild 2.1.13 覆盖 Vue/React Component 的 dev/build；
+Rslib 0.23.2 仅验证库输出，不承诺 Store/库消费验收。Solid/Svelte、SSR/Next.js、hydration、
+Module Federation、保留 Rust 状态的 HMR、每种 bundler 组合独立的精确 registry 浏览器验收，
+以及未列出的 OS/browser 组合，均不在本次正式支持范围。
+
+### 实验性 Solid 和 Svelte 生产构建
+
 `test:rust-bundlers` 还分别用 Webpack 5.109.2 和 Rspack 2.1.10 构建
 Solid 1.9.15（`solid-js/h`）与 Svelte 5.56.10（`svelte-loader` 3.2.4）应用。
 Svelte 的 loader 同时编译应用和 `@vooya/svelte` 包内的宿主组件。
 这四组实验性验收使用当前源码打包，在 Chromium 中验证生产构建的 Store 操作、
 属性与事件、局部样式和卸载重建后的状态重置。尚未验证 watch、开发服务器、
 Rsbuild 或直接安装 npm 发布包的路径。
-
-具名浏览器证据为 Chromium。Rsbuild 2.1.13 覆盖 Vue/React Component 的 dev/build；
-Rslib 0.23.2 仅验证库输出，不承诺 Store/库消费验收。Solid/Svelte、SSR/Next.js、hydration、
-Module Federation、保留 Rust 状态的 HMR、每种 bundler 组合独立的精确 registry 浏览器验收，
-以及未列出的 OS/browser 组合，均不在本次正式支持范围。
 
 ## 已实现的接入为什么仍标为实验性
 

@@ -69,6 +69,7 @@ const snapshot: number | undefined = ${state};
 const wrongSnapshot: string = ${state};
 const generated = useCounter();
 generated.add(1);
+${framework === "vue" ? '// @ts-expect-error the generated hook always owns disposal\nuseCounter({ disposeOnUnmount: false });' : ""}
 const hookTotal: ${framework === "react" || framework === "solid" ? "bigint | undefined" : "bigint"} = generated.total();
 const directTotal: bigint = direct.total();
 // @ts-expect-error action results must not be widened to any
