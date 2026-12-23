@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+
+const ownerPattern = /^([1-9]\d*)-[0-9a-f-]+\.owner$/;
 
 // Publish an initialized nonempty directory. Reapers only unlink the exact
 // dead owner's file; they never recursively remove a possibly replaced lock.
 export async function acquireInstallLock(path: string, timeoutMs = 30 * 60_000): Promise<() => void> {
   const owner = `${process.pid}-${randomUUID()}.owner`;
   const candidate = `${path}.candidate-${owner}`;
+  reapDeadCandidates(path);
   mkdirSync(candidate);
   writeFileSync(join(candidate, owner), "", { flag: "wx" });
   const deadline = Date.now() + timeoutMs;
@@ -21,17 +24,36 @@ export async function acquireInstallLock(path: string, timeoutMs = 30 * 60_000):
         let owners: string[] = [];
         try { owners = readdirSync(path); } catch (cause) { if (errorCode(cause) !== "ENOENT") throw cause; }
         for (const name of owners) {
-          const pid = /^([1-9]\d*)-[0-9a-f-]+\.owner$/.exec(name)?.[1];
-          if (!pid) continue;
-          try { process.kill(Number(pid), 0); } catch (cause) {
-            if (errorCode(cause) === "ESRCH") removeOwner(path, name);
-          }
+          const pid = ownerPattern.exec(name)?.[1];
+          if (!pid || !isDead(Number(pid))) continue;
+          removeOwner(path, name);
         }
         if (Date.now() >= deadline) throw new Error(`Timed out waiting for managed toolchain installation at ${path}.`);
         await setTimeout(100);
       }
     }
   } finally { removeOwner(candidate, owner); }
+}
+function reapDeadCandidates(path: string): void {
+  const directory = dirname(path);
+  const prefix = `${basename(path)}.candidate-`;
+  let entries: string[];
+  try { entries = readdirSync(directory); } catch (error) {
+    if (errorCode(error) === "ENOENT") return;
+    throw error;
+  }
+  for (const name of entries) {
+    if (!name.startsWith(prefix)) continue;
+    const owner = name.slice(prefix.length);
+    const pid = ownerPattern.exec(owner)?.[1];
+    if (!pid || !isDead(Number(pid))) continue;
+    removeOwner(join(directory, name), owner);
+  }
+}
+function isDead(pid: number): boolean {
+  try { process.kill(pid, 0); return false; } catch (error) {
+    return errorCode(error) === "ESRCH";
+  }
 }
 function removeOwner(path: string, owner: string): void {
   try { unlinkSync(join(path, owner)); } catch (error) { if (errorCode(error) !== "ENOENT") throw error; }
