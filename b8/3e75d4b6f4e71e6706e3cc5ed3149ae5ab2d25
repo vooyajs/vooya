@@ -1,0 +1,26 @@
+crates/vooya/tests/rsx_wasm.rs
+  s_d83f23275385a7::t_d3c9bbd99cf81f 71-84
+  s_d83f23275385a7::t_de2242d6c4d0a1 70
+packages/core/rust/src/view.rs
+  s_d83f23275385a7::t_d3c9bbd99cf81f 265-288
+.changeset/rsx-mixed-text-children.md
+  s_d83f23275385a7::t_9f6e1b537e036a 1-5
+crates/vooya-macros/src/lib.rs
+  s_d83f23275385a7::t_d3c9bbd99cf81f 809,814,816,819
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "b83e75d4b6f4e71e6706e3cc5ed3149ae5ab2d25",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
