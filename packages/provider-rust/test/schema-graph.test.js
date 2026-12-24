@@ -219,3 +219,15 @@ test("buffers render as typed arrays and reject unknown element types", () => {
   assert.equal(readVooyaSchema(wasm([store(buffer("i16"))])).version, 2);
   assert.throws(() => readVooyaSchema(wasm([store(buffer("u64"))])), /not a supported record/);
 });
+
+test("async actions declare promises and validate their flag", () => {
+  const input = store(scalar("u32"));
+  input.actions = [{ name: "load", params: [], result: "u32", resultAbi: scalar("u32"), async: true }, { name: "touch", params: [], async: true }];
+  for (const framework of frameworks) {
+    const code = generateRustStoreDeclaration(input, framework, []);
+    assert.match(code, /load\(\.\.\.args: \[\]\): Promise<number>;/);
+    assert.match(code, /touch\(\.\.\.args: \[\]\): Promise<void>;/);
+  }
+  assert.match(generateRustStoreDeclaration(input, "react", []), /touch\(\.\.\.args: \[\]\): Promise<void> \| undefined;/);
+  assert.throws(() => readVooyaSchema(wasm([{ ...store(scalar("u32")), actions: [{ name: "bad", params: [], async: "yes" }] }])), /not a supported record/);
+});

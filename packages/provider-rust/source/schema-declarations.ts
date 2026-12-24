@@ -327,11 +327,15 @@ export function generateRustStoreDeclaration(
   if (names.has(`${name}Snapshot`) && snapshot !== `${name}Snapshot`) {
     throw new Error(`Rust type "${name}Snapshot" conflicts with the generated snapshot alias for ${store.id}.`);
   }
+  const actionResult = (action: RustStoreSchema["actions"][number]) => {
+    const result = action.result ? graph ? graph.render(requiredAbi(action.resultAbi ?? undefined)) : declarationType(action.result, names) : "void";
+    return action.async ? `Promise<${result}>` : result;
+  };
   const actions = store.actions
-    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${action.result ? graph ? graph.render(requiredAbi(action.resultAbi ?? undefined)) : declarationType(action.result, names) : "void"};`)
+    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${actionResult(action)};`)
     .join("\n");
   const hookActions = store.actions
-    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${action.result ? graph ? graph.render(requiredAbi(action.resultAbi ?? undefined)) : declarationType(action.result, names) : "void"}${action.result && (framework === "react" || framework === "solid" || framework === "octane") ? " | undefined" : ""};`)
+    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${actionResult(action)}${(action.result || action.async) && (framework === "react" || framework === "solid" || framework === "octane") ? " | undefined" : ""};`)
     .join("\n");
   const adapterImport = framework === "vue"
     ? `import type { Ref } from "vue";\nimport type { VooyaStoreOptions } from "@vooya/vue";\n\n`

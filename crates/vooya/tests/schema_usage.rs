@@ -56,6 +56,19 @@ impl Cart {
         Ok(())
     }
 
+    #[voo::action]
+    pub async fn add_later(store: voo::Store<Self>, quantity: u32) -> u32 {
+        store.dispatch(|cart| cart.add(quantity));
+        quantity
+    }
+
+    #[voo::action]
+    pub async fn checked_later(
+        store: voo::Store<Self>,
+    ) -> Result<(), voo::__private::wasm_bindgen::JsValue> {
+        store.dispatch(|cart| cart.checked_add(1))
+    }
+
     #[voo::snapshot]
     pub fn snapshot(&self) -> CartProps {
         CartProps {

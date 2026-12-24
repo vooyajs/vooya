@@ -273,10 +273,12 @@ accept constructor props. The optional argument to `useCart` is the adapter
 options object (for example `onError`); state that must change after
 construction belongs in an explicit `#[voo::action]` method.
 
-Actions are synchronous. A unit-returning action is exposed as a void host
+Actions are synchronous unless declared `async fn`; unreleased source adds
+async actions, which take `store: voo::Store<Self>` instead of `&mut self` and
+return a `Promise` ([RFC 0013](../rfcs/0013-async-store-actions.md)). A unit-returning action is exposed as a void host
 operation; an action returning `Result<(), JsValue>` propagates its error to
 the generated binding. Failed actions do not roll back mutations made before
-the error, and async actions are outside ABI v1.
+the error.
 
 ### Failed actions keep prior mutations
 

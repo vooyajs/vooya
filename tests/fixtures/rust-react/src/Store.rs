@@ -62,6 +62,17 @@ impl Cart {
     pub fn precise(&mut self) -> u64 { 9007199254740993 }
 
     #[voo::action]
+    pub async fn add_later(store: voo::Store<Self>, amount: u32, fail: bool) -> Result<u32, JsValue> {
+        let tick = voo::__private::js_sys::Promise::resolve(&JsValue::NULL);
+        voo::__private::wasm_bindgen_futures::JsFuture::from(tick).await?;
+        if fail { return Err(JsValue::from_str("later failed")); }
+        Ok(store.dispatch(|cart| cart.add_total(amount)))
+    }
+
+    #[voo::action]
+    pub async fn touch(_store: voo::Store<Self>) {}
+
+    #[voo::action]
     pub fn invert(&mut self, bytes: voo::Buffer<u8>) -> voo::Buffer<u8> {
         bytes.iter().map(|byte| 255 - byte).collect::<Vec<u8>>().into()
     }
