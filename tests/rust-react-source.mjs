@@ -83,7 +83,11 @@ async function verifyBrowser() {
     await resultOutput.filter({ hasText: "precise" }).waitFor();
     assert.deepEqual(JSON.parse(await resultOutput.textContent()), {
       unit: true, scalar: 3, named: { item_count: 7, labels: ["receipt"] },
-      precise: "9007199254740993", failure: "receipt failed", count: 8,
+      precise: "9007199254740993",
+      buffers: { inverted: [true, 255, 254, 0], halves: [true, 0, 0.5, 1], rejected: "Vooya ABI error: expected Uint8Array" },
+      asyncResults: { isPromise: true, before: 0, later: 5, after: 5, touched: true, laterFailure: "later failed", badArgument: "Vooya ABI error: expected number", afterDispose: -1 },
+      bumped: [12, 12],
+      failure: "receipt failed", count: 8,
       notifications: 4, stable: true, disposed: true,
     });
     await page.getByRole("button", { name: "Check hook result", exact: true }).click();

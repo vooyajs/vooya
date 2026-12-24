@@ -86,7 +86,7 @@ substitute for the current guides.
 Open a GitHub issue titled `RFC: <proposal>` first. The issue is where options,
 compatibility effects, acceptance gates, and the maintainer decision are
 recorded. After a decision, maintainers may add a numbered document here; bugs,
-chores, and implementation tasks do not consume RFC numbers. RFC 0012 is the
+chores, and implementation tasks do not consume RFC numbers. RFC 0014 is the
 next available number.
 
 - [RFC 0001: component islands](rfcs/0001-component-islands.md)
@@ -97,6 +97,8 @@ next available number.
 - [RFC 0007: Rust-file authoring and ABI v1](rfcs/0007-rust-file-authoring-and-abi-v1.md)
 - [RFC 0008: layer boundary and version roadmap](rfcs/0008-layer-boundary-and-roadmap.md)
 - [RFC 0010: opt-in in-place component updates](rfcs/0010-in-place-component-updates.md)
+- [RFC 0012: typed buffers](rfcs/0012-typed-buffers.md)
+- [RFC 0013: async Store actions](rfcs/0013-async-store-actions.md)
 - [RFC 0011: Vooya Lab alpha self-hosting program](rfcs/0011-lab-self-hosting-program.md)
 
 Performance work is recorded separately:

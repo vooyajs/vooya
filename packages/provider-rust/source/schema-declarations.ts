@@ -1,4 +1,4 @@
-import { generateResolvedTypes, requiredAbi } from "./schema-graph.js";
+import { bufferType, generateResolvedTypes, requiredAbi } from "./schema-graph.js";
 import { VooyaUserError } from "./errors.js";
 import type { RustComponentContract, RustEventsSchema, RustPropsSchema, RustSchemaParameter, RustStoreSchema, RustTypeSchema, RustSchemaSource, RustAbiType } from "./schema.js";
 
@@ -28,6 +28,7 @@ const ERROR_STAGE_UNION = '"load" | "mount" | "update" | "dispose"';
 const DECLARATION_HELPERS = [
   "Array", "Record", "Readonly", "Omit", "Promise", "Ref", "Accessor", "Readable", "VooyaStoreOptions",
   "Component", "ComponentType", "DefineComponent", "ComponentOptionsMixin",
+  ...["u8", "i8", "u16", "i16", "u32", "i32", "f32", "f64"].map(bufferType),
 ];
 
 export interface RustSchemaDeclarationInput {
@@ -326,11 +327,15 @@ export function generateRustStoreDeclaration(
   if (names.has(`${name}Snapshot`) && snapshot !== `${name}Snapshot`) {
     throw new Error(`Rust type "${name}Snapshot" conflicts with the generated snapshot alias for ${store.id}.`);
   }
+  const actionResult = (action: RustStoreSchema["actions"][number]) => {
+    const result = action.result ? graph ? graph.render(requiredAbi(action.resultAbi ?? undefined)) : declarationType(action.result, names) : "void";
+    return action.async ? `Promise<${result}>` : result;
+  };
   const actions = store.actions
-    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${action.result ? graph ? graph.render(requiredAbi(action.resultAbi ?? undefined)) : declarationType(action.result, names) : "void"};`)
+    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${actionResult(action)};`)
     .join("\n");
   const hookActions = store.actions
-    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${action.result ? graph ? graph.render(requiredAbi(action.resultAbi ?? undefined)) : declarationType(action.result, names) : "void"}${action.result && (framework === "react" || framework === "solid" || framework === "octane") ? " | undefined" : ""};`)
+    .map((action) => `  ${action.name}(...args: [${action.params.map((parameter) => parameterType(parameter, names)).join(", ")}]): ${actionResult(action)}${(action.result || action.async) && (framework === "react" || framework === "solid" || framework === "octane") ? " | undefined" : ""};`)
     .join("\n");
   const adapterImport = framework === "vue"
     ? `import type { Ref } from "vue";\nimport type { VooyaStoreOptions } from "@vooya/vue";\n\n`

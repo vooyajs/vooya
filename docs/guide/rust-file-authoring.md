@@ -273,10 +273,12 @@ accept constructor props. The optional argument to `useCart` is the adapter
 options object (for example `onError`); state that must change after
 construction belongs in an explicit `#[voo::action]` method.
 
-Actions are synchronous. A unit-returning action is exposed as a void host
+Actions are synchronous unless declared `async fn`; unreleased source adds
+async actions, which take `store: voo::Store<Self>` instead of `&mut self` and
+return a `Promise` ([RFC 0013](../rfcs/0013-async-store-actions.md)). A unit-returning action is exposed as a void host
 operation; an action returning `Result<(), JsValue>` propagates its error to
 the generated binding. Failed actions do not roll back mutations made before
-the error, and async actions are outside ABI v1.
+the error.
 
 ### Failed actions keep prior mutations
 
@@ -421,6 +423,7 @@ Props, event payloads, action arguments, and snapshots use one shared mapping:
 | `Option<T>` | `T \| null` | `undefined` and `null` input decode as `None`; output is `null`. |
 | `(A, B, ...)` | `[A, B, ...]` | Fixed-length tuples. |
 | `HashMap<String, T>` / `BTreeMap<String, T>` | `Record<string, T>` | Only string keys are supported. |
+| `voo::Buffer<T>` (unreleased source) | Matching typed array, e.g. `Uint8Array` | One copy per crossing; see [RFC 0012](../rfcs/0012-typed-buffers.md). |
 | Named struct/enum with `FromJs`/`ToJs` | Generated interface/unit union | Fields must remain owned ABI-v1 values; resolution uses the source group or a qualified Rust module path, and ambiguity is rejected. |
 
 Borrowed values, recursive public types, arbitrary generics, non-string-key

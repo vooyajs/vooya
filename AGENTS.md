@@ -81,7 +81,9 @@ checks. Start with the smallest meaningful check, then cover affected callers.
 ## Land reviewed pull requests as a batch
 
 Maintainers can land several reviewed pull requests with one CI run instead of
-one run per PR. Contributor commits and authorship are preserved.
+one run per PR. Contributor commits and authorship are preserved. Ordinary PRs
+run Linux checks only; a `chore/land-batch-*` branch, `main`, and a manual
+workflow run use the full macOS and Windows matrix.
 
 1. Review each PR on its own first: read the diff, confirm the claim against
    `main`, and close PRs that are stale or out of scope with a short reason.

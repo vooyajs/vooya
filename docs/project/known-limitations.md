@@ -30,7 +30,7 @@ release decision.
 | Boundary | Status | What this means |
 | --- | --- | --- |
 | Vue 3 and React 19 through Vite | **Supported** | These are the primary named Rust-file Component and Store paths. See the [framework matrix](./compatibility.md#beta-framework-capabilities). |
-| Solid 1.9 and Svelte 5 through Vite | **Experimental** | Named Vite/Chromium fixtures exist, but clean packed/registry-consumer evidence is narrower. |
+| Solid 1.9 and Svelte 5 | **Experimental** | Named Vite/Chromium fixtures exist, plus packed production builds on Webpack 5 and Rspack 2. Watch, dev servers and registry installs on those bundlers are unverified. |
 | Rspack/Rsbuild and Webpack 5 | **Supported** | Vue/React Rust-file paths have named alpha source-tarball acceptance. Exact version, browser and framework limits remain in the [bundler matrix](./compatibility.md#supported-rust-file-bundlers). |
 | Vite+, Vue Vapor and Octane | **Experimental** | Each has a named, narrower fixture. Octane remains private and outside the public release graph. |
 | Rollup, Turbopack, Webpack 4 and unlisted bundlers | **Not supported** | Turbopack has a documented loader-boundary reproduction, not a source-authoring integration. |
@@ -59,7 +59,9 @@ release decision.
 | Boundary | Status | What this means |
 | --- | --- | --- |
 | Owned ABI v1 values | **Supported** | Finite numbers, bigint, nullability, vectors, tuples and string-key maps have a named mapping. |
-| Recursive schemas, borrowed values, arbitrary generics, non-string maps and TypedArrays | **Not supported** | Do not infer transport support from Rust or TypeScript type syntax. See [status](./status.md#current-limits). |
+| Recursive schemas, borrowed values, arbitrary generics, non-string maps and zero-copy TypedArray views | **Not supported** | Do not infer transport support from Rust or TypeScript type syntax. See [status](./status.md#current-limits). |
+| Copied typed arrays through `voo::Buffer<T>` | **Current-source** | Eight numeric element types map to their typed-array classes. See [RFC 0012](../rfcs/0012-typed-buffers.md). |
+| Async Store actions | **Current-source** | `async fn` actions return a `Promise`; they do not move work off the main thread. See [RFC 0013](../rfcs/0013-async-store-actions.md). |
 | Typed synchronous Store results and isolated artifacts | **Current-source** | These require matching source-built packages and have narrower Vite evidence. See [current-source evidence](./compatibility.md#unreleased-current-source-evidence). |
 | Adapter factory `onNotify` | **Not supported** in Vue | React, Solid, Svelte and Octane forward a factory `onNotify`; Vue's `useVooyaStore` has no such option and calls the factory without an options object. See [#255](https://github.com/vooyajs/vooya/issues/255). |
 

@@ -104,7 +104,8 @@ Prefer the generated hook for ordinary application code. Vapor applications addi
 Vue's own `createVaporApp` and `vaporInteropPlugin` setup.
 
 The return value is `{ snapshot, dispatch, unsubscribe }`. `dispatch(name,
-...args)` calls a declared store action; async actions are outside ABI v1.
+...args)` calls a declared store action. Async actions return a `Promise` in unreleased
+source only.
 
 ## `@vooya/react`
 

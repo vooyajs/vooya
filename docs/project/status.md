@@ -14,7 +14,8 @@ Current source adds [compiler-resolved conversion identities](../contribute/rust
 [independent Rust/WASM artifacts](../guide/isolated-artifacts.md) through Vite.
 These capabilities require matching source-built core/provider packages and are
 not in the registry versions below. Other bundlers retain the single-artifact
-contract. The batch does not add async actions or typed Store domain events.
+contract. The batch does not add typed Store domain events; async actions are
+current-source only ([RFC 0013](../rfcs/0013-async-store-actions.md)).
 Each capability has a named evidence row with its command, package/framework
 boundary and exclusions in the
 [compatibility matrix](./compatibility.md#unreleased-current-source-evidence).
@@ -192,8 +193,9 @@ See [the release guide](../maintainers/releases.md).
 - Props, event payloads, action arguments, and store snapshots share the
   owned ABI v1 mapping for finite numbers, bigint, nullability, vectors,
   tuples, and string-key maps. User-defined recursive schemas, borrowed
-  values, arbitrary generics, non-string maps, and TypedArray transport remain
-  outside the current boundary.
+  values, arbitrary generics, non-string maps, and zero-copy TypedArray views remain
+  outside the current boundary. Current source adds copied typed arrays
+  through `voo::Buffer<T>` ([RFC 0012](../rfcs/0012-typed-buffers.md)).
 - Rust Store schema/declarations and generated `.rs` Store modules are
   available for Vue, React, Solid, and Svelte. Browser-level interaction is
   covered by `test:rust-vue`, `test:rust-react`, `test:rust-solid`, and

@@ -28,7 +28,7 @@
 | 边界 | 状态 | 含义 |
 | --- | --- | --- |
 | 通过 Vite 使用 Vue 3 与 React 19 | **Supported** | 这是主要的具名 Rust-file Component 与 Store 路径。见[兼容性矩阵](./compatibility.md)。 |
-| 通过 Vite 使用 Solid 1.9 与 Svelte 5 | **Experimental** | 有具名 Vite/Chromium fixture，但干净的 packed/registry consumer 证据更窄。 |
+| Solid 1.9 与 Svelte 5 | **Experimental** | 有具名 Vite/Chromium fixture，以及 Webpack 5 与 Rspack 2 上的 packed 生产构建。这些 bundler 上的 watch、dev server 与 registry 安装尚未验证。 |
 | Rspack/Rsbuild 与 Webpack 5 | **Supported** | Vue/React Rust-file 路径有具名 alpha source-tarball 验收。精确版本、浏览器与框架限制见[兼容性矩阵](./compatibility.md)。 |
 | Vite+、Vue Vapor 与 Octane | **Experimental** | 各自有具名、范围更窄的 fixture。Octane 仍为私有，不在公开发布图内。 |
 | Rollup、Turbopack、Webpack 4 与未列出的打包器 | **Not supported** | Turbopack 有已记录的 loader 边界复现，但不是源码编写集成。 |
@@ -57,7 +57,7 @@
 | 边界 | 状态 | 含义 |
 | --- | --- | --- |
 | 拥有的 ABI v1 值 | **Supported** | 有限数字、bigint、可空、向量、元组与字符串键 map 有具名映射。 |
-| 递归 schema、借用值、任意泛型、非字符串键 map 与 TypedArray | **Not supported** | 不要从 Rust 或 TypeScript 类型语法推断传输支持。见[项目状态](./status.md)。 |
+| 递归 schema、借用值、任意泛型、非字符串键 map 与零拷贝 TypedArray 视图 | **Not supported** | 不要从 Rust 或 TypeScript 类型语法推断传输支持。见[项目状态](./status.md)。 |
 | 带类型的同步 Store 结果与独立产物 | **Current-source** | 需要匹配的源码构建包，且 Vite 证据更窄。见[兼容性矩阵](./compatibility.md)。 |
 | Adapter factory `onNotify` | Vue 中 **Not supported** | React、Solid、Svelte 与 Octane 会转发 factory `onNotify`；Vue 的 `useVooyaStore` 没有该选项，并以无参形式调用 factory。见 [#255](https://github.com/vooyajs/vooya/issues/255)。 |
 

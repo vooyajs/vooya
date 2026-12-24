@@ -8,6 +8,8 @@ struct AbiV1Values {
     optional: Option<String>,
     pair: (u32, Option<String>),
     values: Vec<u32>,
+    bytes: voo::Buffer<u8>,
+    samples: voo::Buffer<f32>,
     labels: BTreeMap<String, u64>,
 }
 
@@ -52,6 +54,26 @@ impl Cart {
     ) -> Result<(), voo::__private::wasm_bindgen::JsValue> {
         let _ = quantity;
         Ok(())
+    }
+
+    // Names the generated export also uses must stay the author's.
+    #[voo::action]
+    pub fn named_like_internals(&mut self, handle: u32, state: u32, mut store: u32) -> u32 {
+        store += handle + state;
+        store
+    }
+
+    #[voo::action]
+    pub async fn add_later(store: voo::Store<Self>, quantity: u32) -> u32 {
+        store.dispatch(|cart| cart.add(quantity));
+        quantity
+    }
+
+    #[voo::action]
+    pub async fn checked_later(
+        store: voo::Store<Self>,
+    ) -> Result<(), voo::__private::wasm_bindgen::JsValue> {
+        store.dispatch(|cart| cart.checked_add(1))
     }
 
     #[voo::snapshot]
