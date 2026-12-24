@@ -806,17 +806,17 @@ fn expand_rsx_node(node: &RsxNode, view: &Expr) -> proc_macro2::TokenStream {
             let child = expand_rsx_node(child, view);
             quote! { let __voo_child = #child?; __voo_element.append(&__voo_child)?; }
         }
-        RsxChild::Text(value) => quote! { __voo_element = __voo_element.text(#value); },
+        RsxChild::Text(value) => quote! { __voo_element.append_text(#value)?; },
         RsxChild::Expression(expression) => {
             if let Expr::MethodCall(call) = expression {
                 if call.method == "get" && call.args.is_empty() {
                     let receiver = &call.receiver;
-                    quote! { __voo_element.bind_text(&(#receiver)); }
+                    quote! { __voo_element.bind_text_node(&(#receiver))?; }
                 } else {
-                    quote! { __voo_element = __voo_element.text(&::std::format!("{}", #expression)); }
+                    quote! { __voo_element.append_text(&::std::format!("{}", #expression))?; }
                 }
             } else {
-                quote! { __voo_element = __voo_element.text(&::std::format!("{}", #expression)); }
+                quote! { __voo_element.append_text(&::std::format!("{}", #expression))?; }
             }
         }
         RsxChild::For(loop_node) => expand_rsx_for(loop_node, view),

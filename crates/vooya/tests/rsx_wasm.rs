@@ -68,6 +68,21 @@ fn rsx_signal_text_updates_and_cleans_up() -> Result<(), wasm_bindgen::JsValue> 
 }
 
 #[wasm_bindgen_test]
+fn rsx_keeps_text_mixed_with_elements_and_signals() -> Result<(), wasm_bindgen::JsValue> {
+    let document = web_sys::window().unwrap().document().unwrap();
+    let host = document.create_element("div").unwrap();
+    let view = View::from_host(&host).unwrap();
+    let count = signal(1u32);
+    let tree = rsx!(view, <p>"Clicked " <b>{count.get()}</b> " of " {count.get()} {7} " times"</p>)?;
+    assert_eq!(tree.as_element().text_content().as_deref(), Some("Clicked 1 of 17 times"));
+    assert_eq!(tree.as_element().children().length(), 1);
+
+    count.set(2);
+    assert_eq!(tree.as_element().text_content().as_deref(), Some("Clicked 2 of 27 times"));
+    Ok(())
+}
+
+#[wasm_bindgen_test]
 fn rsx_event_bindings_are_owned_by_the_root() -> Result<(), wasm_bindgen::JsValue> {
     let document = web_sys::window().unwrap().document().unwrap();
     let host = document.create_element("div").unwrap();
