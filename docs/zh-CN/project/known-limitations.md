@@ -57,7 +57,7 @@
 | 边界 | 状态 | 含义 |
 | --- | --- | --- |
 | 拥有的 ABI v1 值 | **Supported** | 有限数字、bigint、可空、向量、元组与字符串键 map 有具名映射。 |
-| 递归 schema、借用值、任意泛型、非字符串键 map 与 TypedArray | **Not supported** | 不要从 Rust 或 TypeScript 类型语法推断传输支持。见[项目状态](./status.md)。 |
+| 递归 schema、借用值、任意泛型、非字符串键 map 与零拷贝 TypedArray 视图 | **Not supported** | 不要从 Rust 或 TypeScript 类型语法推断传输支持。见[项目状态](./status.md)。 |
 | 带类型的同步 Store 结果与独立产物 | **Current-source** | 需要匹配的源码构建包，且 Vite 证据更窄。见[兼容性矩阵](./compatibility.md)。 |
 | Adapter factory `onNotify` | Vue 中 **Not supported** | React、Solid、Svelte 与 Octane 会转发 factory `onNotify`；Vue 的 `useVooyaStore` 没有该选项，并以无参形式调用 factory。见 [#255](https://github.com/vooyajs/vooya/issues/255)。 |
 

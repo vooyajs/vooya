@@ -11,6 +11,11 @@ export async function checkActionResults() {
     const typedCount: number = named.item_count;
     const typedLabels: string[] = named.labels;
     const precise: bigint = store.precise();
+    const inverted: Uint8Array = store.invert(new Uint8Array([0, 1, 255]));
+    const halves: Float32Array = store.halves(3);
+    let rejected = "";
+    try { store.invert([0, 1] as unknown as Uint8Array); } catch (error) { rejected = String(error); }
+    const buffers = { inverted: [inverted instanceof Uint8Array, ...inverted], halves: [halves instanceof Float32Array, ...halves], rejected };
     let failure = "";
     try { store.receipt(1, true); } catch (error) { failure = String(error); }
     const snapshot = store.getSnapshot();
@@ -19,7 +24,7 @@ export async function checkActionResults() {
     store.dispose();
     let disposed = false;
     try { store.add_total(1); } catch { disposed = true; }
-    return JSON.stringify({ unit: unit === undefined, scalar, named: {item_count: typedCount, labels: typedLabels}, precise: precise.toString(), failure, count: snapshot.count, notifications, stable, disposed });
+    return JSON.stringify({ unit: unit === undefined, scalar, named: {item_count: typedCount, labels: typedLabels}, precise: precise.toString(), buffers, failure, count: snapshot.count, notifications, stable, disposed });
   } finally {
     unsubscribe();
     store.dispose();

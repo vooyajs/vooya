@@ -15,6 +15,7 @@ export type RustAbiType =
   | { kind: "named"; identity: string; direction: "from" | "to" }
   | { kind: "option" | "vec" | "map"; value: RustAbiType }
   | { kind: "tuple"; items: RustAbiType[] }
+  | { kind: "buffer"; name: string }
   | { kind: "opaque" }
   | { kind: "unsupported"; reason: string };
 
@@ -342,6 +343,7 @@ function isAbiType(value: unknown, depth = 0): value is RustAbiType {
   if (type.kind === "named") return typeof type.identity === "string" && type.identity.length > 0 && (type.direction === "from" || type.direction === "to");
   if (type.kind === "option" || type.kind === "vec" || type.kind === "map") return isAbiType(type.value, depth + 1);
   if (type.kind === "tuple") return Array.isArray(type.items) && type.items.length >= 2 && type.items.length <= 4 && type.items.every(item => isAbiType(item, depth + 1));
+  if (type.kind === "buffer") return typeof type.name === "string" && /^(?:u8|i8|u16|i16|u32|i32|f32|f64)$/.test(type.name);
   if (type.kind === "unsupported") return typeof type.reason === "string";
   return type.kind === "opaque";
 }

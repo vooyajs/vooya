@@ -8,6 +8,8 @@ struct AbiV1Values {
     optional: Option<String>,
     pair: (u32, Option<String>),
     values: Vec<u32>,
+    bytes: voo::Buffer<u8>,
+    samples: voo::Buffer<f32>,
     labels: BTreeMap<String, u64>,
 }
 

@@ -61,6 +61,16 @@ impl Cart {
     #[voo::action]
     pub fn precise(&mut self) -> u64 { 9007199254740993 }
 
+    #[voo::action]
+    pub fn invert(&mut self, bytes: voo::Buffer<u8>) -> voo::Buffer<u8> {
+        bytes.iter().map(|byte| 255 - byte).collect::<Vec<u8>>().into()
+    }
+
+    #[voo::action]
+    pub fn halves(&mut self, count: u32) -> voo::Buffer<f32> {
+        (0..count).map(|index| index as f32 / 2.0).collect::<Vec<f32>>().into()
+    }
+
     #[voo::snapshot]
     pub fn snapshot(&self) -> CartSnapshot {
         CartSnapshot {

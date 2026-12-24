@@ -65,7 +65,7 @@ export function generateResolvedTypes(types: RustTypeSchema[], roots: GraphRoot[
   const equalAbi = (a: RustAbiType, b: RustAbiType, visited: Set<string>): boolean => {
     if (a.kind !== b.kind) return false;
     if (a.kind === "named" && b.kind === "named") return a.identity === b.identity && equalRecord(resolve(a), resolve(b), visited);
-    if (a.kind === "scalar" && b.kind === "scalar") return a.name === b.name;
+    if ((a.kind === "scalar" && b.kind === "scalar") || (a.kind === "buffer" && b.kind === "buffer")) return a.name === b.name;
     if (a.kind === "unsupported" && b.kind === "unsupported") return a.reason === b.reason;
     if (a.kind === "tuple" && b.kind === "tuple") return a.items.length === b.items.length && a.items.every((item, i) => equalAbi(item, b.items[i], visited));
     if ((a.kind === "option" || a.kind === "vec" || a.kind === "map") && (b.kind === "option" || b.kind === "vec" || b.kind === "map")) return equalAbi(a.value, b.value, visited);
@@ -121,6 +121,7 @@ export function generateResolvedTypes(types: RustTypeSchema[], roots: GraphRoot[
       case "vec": return `Array<${render(abi.value)}>`;
       case "map": return `Record<string, ${render(abi.value)}>`;
       case "tuple": return `[${abi.items.map(render).join(", ")}]`;
+      case "buffer": return bufferType(abi.name);
       case "opaque": return "unknown";
       case "unsupported": throw new Error(`Unsupported Rust schema type "${abi.reason}".`);
     }
@@ -145,6 +146,11 @@ export function requiredAbi(abi: RustAbiType | undefined): RustAbiType {
 }
 
 function compare(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
+/** `u8` -> `Uint8Array`, `f32` -> `Float32Array`. */
+export function bufferType(name: string): string {
+  return `${{ u: "Uint", i: "Int", f: "Float" }[name[0] as "u" | "i" | "f"]}${name.slice(1)}Array`;
+}
+
 function scalarType(name: string): string {
   if (name === "String") return "string";
   if (name === "bool") return "boolean";

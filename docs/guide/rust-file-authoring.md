@@ -421,6 +421,7 @@ Props, event payloads, action arguments, and snapshots use one shared mapping:
 | `Option<T>` | `T \| null` | `undefined` and `null` input decode as `None`; output is `null`. |
 | `(A, B, ...)` | `[A, B, ...]` | Fixed-length tuples. |
 | `HashMap<String, T>` / `BTreeMap<String, T>` | `Record<string, T>` | Only string keys are supported. |
+| `voo::Buffer<T>` (unreleased source) | Matching typed array, e.g. `Uint8Array` | One copy per crossing; see [RFC 0012](../rfcs/0012-typed-buffers.md). |
 | Named struct/enum with `FromJs`/`ToJs` | Generated interface/unit union | Fields must remain owned ABI-v1 values; resolution uses the source group or a qualified Rust module path, and ambiguity is rejected. |
 
 Borrowed values, recursive public types, arbitrary generics, non-string-key
