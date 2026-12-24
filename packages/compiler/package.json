@@ -1,6 +1,6 @@
 {
   "name": "@vooya/compiler",
-  "version": "0.2.0-alpha.0",
+  "version": "0.2.0-alpha.1",
   "description": "ABI and scoped-style helpers for Vooya Rust components.",
   "type": "module",
   "license": "MIT OR Apache-2.0",

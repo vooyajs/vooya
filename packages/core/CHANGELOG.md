@@ -3,6 +3,33 @@
 Historical entries were reconstructed from published package metadata and release
 snapshots; see [release history evidence](../../docs/maintainers/release-history.md).
 
+## 0.2.0-alpha.1
+
+### Minor Changes
+
+- 814d106: Allow `async fn` Store actions. An async action takes `store: voo::Store<Self>` instead of a `self` receiver, commits through `store.dispatch`, and is declared to the host as returning a `Promise`. Argument, handle and action errors reject that promise.
+  
+  Update core and provider together. Async actions do not run off the main thread.
+- 3b57564: Resolve ABI value types through Rust conversion traits and emit schema v2, preserving identities across aliases, inline modules and path overrides. Generate deterministic, reachable TypeScript types with separate input/output shapes when conversions differ. Manual conversions remain opaque (`unknown`); missing explicit metadata now fails instead of selecting a same-name type. Runtime prop categories also follow resolved aliases.
+  
+  Update core and the Rust provider together and rebuild artifacts. The provider still accepts legacy schema v1; runtime ABI v1 is unchanged. `ToJs` gains a default metadata associated constant and is no longer dyn-compatible. Existing concrete manual implementations need no additional member; replace `dyn ToJs` with a generic boundary or an application-owned object-safe conversion interface.
+- a5d9c30: Preserve synchronous Store action return values through Rust exports and generated TypeScript bindings. Owned scalar, container and named results use output conversion metadata; standard `Result<T, JsValue>` signatures return the successful value and propagate errors. Unit actions continue to return undefined. State commits, change notifications and disposal keep their existing behavior.
+  
+  Breaking: an action's return value is now always converted, so an action that returned a type without `ToJs` (for example `&mut Self` for chaining, `&str`, or an alias of `Result<(), JsValue>`) no longer compiles. Return `()` or an owned ABI value.
+  
+  Update core and provider together and rebuild. Unsupported borrowed/recursive results produce authored-source diagnostics. React/Solid hook result declarations always include `undefined`, which is what a call before readiness returns; direct factories declare the concrete result type. Generic actions and aliases of the entire fallible Result signature remain outside this contract.
+- 52d7c49: Add `voo::Buffer<T>` for `u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `f32` and `f64`. It crosses the ABI as the matching typed array (`Uint8Array`, `Float32Array`, ...) with one copy, and generated TypeScript declares that class. `Vec<T>` keeps mapping to `T[]`.
+  
+  Update core and provider together.
+
+### Patch Changes
+
+- af1f068: Fix defects found in the pre-release review.
+  
+  - core: a Store action parameter named `handle` no longer selects another Store instance, and one named `state` compiles. Destructured or `_` parameters are now a compile error instead of producing declarations that disagree with the export. An async action whose first parameter is not a `Store` handle gets the intended diagnostic.
+  - provider-rust: `vooya clean` also removes isolated artifact output under `artifacts/`. A `.rs` file declaring more than one Component or Store now fails with a user-facing error naming the file; previously the later declaration silently replaced the earlier one.
+  - preset: failing to reap a leftover install-lock candidate no longer aborts the install, and a failure to clear the cache destination no longer ends the rename retry early.
+
 ## 0.2.0-alpha.0
 
 ### Patch Changes

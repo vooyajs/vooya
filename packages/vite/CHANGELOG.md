@@ -5,6 +5,31 @@ snapshots; see [release history evidence](../../docs/maintainers/release-history
 
 Versions before alpha.9 were published as `@vooya/vite-plugin`, not `@vooya/vite`.
 
+## 0.2.0-alpha.2
+
+### Minor Changes
+
+- bd1d104: Add opt-in Rust artifact groups with independent Cargo builds, target caches, WASM bindings and conversion type graphs. Vite maps each Rust import to its owning artifact, supports host dynamic imports without loading unrelated WASM, rebuilds affected groups during development, and emits a production artifact/loading manifest.
+  
+  Configure non-overlapping `rust.artifacts` source roots and keep heavy dependencies in their owning unit. The default remains one shared artifact. Other bundlers reject the new option until they integrate the multi-artifact builder. Store disposal releases instances while browser modules remain cached; full reload behavior is unchanged.
+
+### Patch Changes
+
+- c0c2ea9: Load generated WASM from disk when Vitest (including `vp test`) runs Rust
+  components and Stores in Node or a DOM environment such as happy-dom or jsdom.
+  Previously wasm-bindgen fetched the module from a dev-server URL that does not
+  exist during tests. Builds, the dev server, and real browsers keep the URL path.
+- Updated dependencies [814d106]
+- Updated dependencies [3579265]
+- Updated dependencies [4a407ca]
+- Updated dependencies [af1f068]
+- Updated dependencies [3b57564]
+- Updated dependencies [a5d9c30]
+- Updated dependencies [52d7c49]
+  - @vooya/core@0.2.0-alpha.1
+  - @vooya/compiler@0.2.0-alpha.1
+  - @vooya/build-core@0.2.0-alpha.2
+
 ## 0.2.0-alpha.1
 
 ### Minor Changes
