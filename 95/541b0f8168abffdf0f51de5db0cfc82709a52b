@@ -1,0 +1,21 @@
+.changeset/reserve-omit-helper.md
+  s_d83f23275385a7::t_e7f1d7c91aa07e 7-8
+.changeset/store-action-results.md
+  s_d83f23275385a7::t_832865695014a8 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "95541b0f8168abffdf0f51de5db0cfc82709a52b",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
