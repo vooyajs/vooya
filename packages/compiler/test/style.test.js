@@ -68,6 +68,26 @@ test("scopes selectors that mention :host only inside attribute values", () => {
   );
 });
 
+test("rewrites only actual :host pseudo nodes, not matching attribute text", () => {
+  const css = compileComponentStyle({
+    ...component,
+    style: {
+      content: `[data-label=":host"]:host { color: red; }
+[data-label=":host(.a)"]:host(.a) { color: blue; }
+[data-label=":host-context(.dark)"] :host-context(.dark) .x { color: green; }`,
+      scoped: true,
+    },
+  });
+
+  assert.match(css, /\[data-label=":host"\]\[data-voo-scope="voo-[a-f0-9]+"\] \{ color: red; \}/);
+  assert.match(css, /\[data-label=":host\(\.a\)"\]\[data-voo-scope="voo-[a-f0-9]+"\]\.a \{ color: blue; \}/);
+  assert.match(
+    css,
+    /\[data-label=":host-context\(\.dark\)"\] \.dark \[data-voo-scope="voo-[a-f0-9]+"\] \.x \{ color: green; \}/,
+  );
+  assert.doesNotMatch(css, /data-label="[^"]*data-voo-scope/);
+});
+
 test("rejects :host nested inside functional pseudo-classes", () => {
   for (const source of [
     ":not(:host) { color: red; }",
