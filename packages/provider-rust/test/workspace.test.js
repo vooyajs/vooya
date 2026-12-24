@@ -90,6 +90,15 @@ test("rebuilds an incompatible generated workspace and clean preserves unknown f
     assert.equal(existsSync(resolve(paths.root, "keep.txt")), true);
     assert.equal(existsSync(paths.metadata), false);
     assert.equal(existsSync(resolve(paths.root, ".gitignore")), false);
+
+    // A project-owned ignore file and isolated artifact output.
+    writeFileSync(resolve(paths.root, ".gitignore"), "*\n!types/\n");
+    mkdirSync(resolve(paths.root, "artifacts/a/build"), { recursive: true });
+    ensureVooyaWorkspace(paths);
+    assert.equal(readFileSync(resolve(paths.root, ".gitignore"), "utf8"), "*\n!types/\n");
+    cleanVooyaWorkspace(root);
+    assert.equal(readFileSync(resolve(paths.root, ".gitignore"), "utf8"), "*\n!types/\n");
+    assert.equal(existsSync(resolve(paths.root, "artifacts")), false);
   } finally {
     rmSync(root, { force: true, recursive: true });
   }
@@ -185,7 +194,7 @@ test("separate artifacts retain their type graphs and reject duplicate source ow
     assert.match(readFileSync(lightPath,"utf8"), /value: number/);
     assert.match(readFileSync(heavyPath,"utf8"), /value: string/);
     const previous = readFileSync(lightPath,"utf8");
-    assert.throws(() => writeRustSchemaDeclarations({...input, artifacts:[artifact("light","bool"),light]}), /Multiple Rust exports/);
+    assert.throws(() => writeRustSchemaDeclarations({...input, artifacts:[artifact("light","bool"),light]}), /Multiple Vooya exports/);
     assert.equal(readFileSync(lightPath,"utf8"), previous);
     assert.ok(existsSync(heavyPath));
   } finally { rmSync(root, {recursive:true,force:true}); }

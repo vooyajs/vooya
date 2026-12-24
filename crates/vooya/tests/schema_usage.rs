@@ -56,6 +56,13 @@ impl Cart {
         Ok(())
     }
 
+    // Names the generated export also uses must stay the author's.
+    #[voo::action]
+    pub fn named_like_internals(&mut self, handle: u32, state: u32, mut store: u32) -> u32 {
+        store += handle + state;
+        store
+    }
+
     #[voo::action]
     pub async fn add_later(store: voo::Store<Self>, quantity: u32) -> u32 {
         store.dispatch(|cart| cart.add(quantity));

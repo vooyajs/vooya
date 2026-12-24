@@ -60,7 +60,7 @@ try {
     return true;
   });
   assert.deepEqual({ ...filesIn(join(output, "wasm")), metadata: hash(readFileSync(join(output, "metadata.json"))) }, before);
-  for (const [signature, message] of [["pub async fn work(&mut self) -> u32 { 1 }", /Async Store actions take `store: voo::Store<Self>`/], ["pub fn work<T>(&mut self) -> u32 { 1 }", /Store actions must be non-generic/]]) {
+  for (const [signature, message] of [["pub async fn work(&mut self) -> u32 { 1 }", /Async Store actions take `store: voo::Store<Self>`/], ["pub async fn work(id: u32) -> u32 { id }", /Async Store actions take `store: voo::Store<Self>`/], ["pub fn work(&mut self, (a, b): (u32, u32)) -> u32 { a + b }", /Store action parameters must be plain identifiers/], ["pub fn work<T>(&mut self) -> u32 { 1 }", /Store actions must be non-generic/]]) {
     writeFileSync(file, valid.replace("    #[voo::snapshot]", `    #[voo::action]\n    ${signature}\n    #[voo::snapshot]`));
     let actionDiagnostics = "";
     const originalStderr = process.stderr.write;

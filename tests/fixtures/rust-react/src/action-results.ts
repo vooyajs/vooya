@@ -27,6 +27,7 @@ export async function checkActionResults() {
     try { await asyncStore.add_later("x" as unknown as number, false); } catch (error) { badArgument = String(error); }
     const asyncResults = { isPromise: pending instanceof Promise, before, later, after: asyncStore.getSnapshot().count, touched: touched === undefined, laterFailure, badArgument };
 
+    const bumped = [asyncStore.bump(7), asyncStore.getSnapshot().count];
     asyncStore.dispose();
     const afterDispose: number = await asyncStore.add_later(1, false).catch(() => -1);
     let failure = "";
@@ -37,7 +38,7 @@ export async function checkActionResults() {
     store.dispose();
     let disposed = false;
     try { store.add_total(1); } catch { disposed = true; }
-    return JSON.stringify({ unit: unit === undefined, scalar, named: {item_count: typedCount, labels: typedLabels}, precise: precise.toString(), buffers, asyncResults: { ...asyncResults, afterDispose }, failure, count: snapshot.count, notifications, stable, disposed });
+    return JSON.stringify({ unit: unit === undefined, scalar, named: {item_count: typedCount, labels: typedLabels}, precise: precise.toString(), buffers, asyncResults: { ...asyncResults, afterDispose }, bumped, failure, count: snapshot.count, notifications, stable, disposed });
   } finally {
     unsubscribe();
     store.dispose();

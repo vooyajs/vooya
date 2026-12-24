@@ -30,7 +30,7 @@ release decision.
 | Boundary | Status | What this means |
 | --- | --- | --- |
 | Vue 3 and React 19 through Vite | **Supported** | These are the primary named Rust-file Component and Store paths. See the [framework matrix](./compatibility.md#beta-framework-capabilities). |
-| Solid 1.9 and Svelte 5 through Vite | **Experimental** | Named Vite/Chromium fixtures exist, but clean packed/registry-consumer evidence is narrower. |
+| Solid 1.9 and Svelte 5 | **Experimental** | Named Vite/Chromium fixtures exist, plus packed production builds on Webpack 5 and Rspack 2. Watch, dev servers and registry installs on those bundlers are unverified. |
 | Rspack/Rsbuild and Webpack 5 | **Supported** | Vue/React Rust-file paths have named alpha source-tarball acceptance. Exact version, browser and framework limits remain in the [bundler matrix](./compatibility.md#supported-rust-file-bundlers). |
 | Vite+, Vue Vapor and Octane | **Experimental** | Each has a named, narrower fixture. Octane remains private and outside the public release graph. |
 | Rollup, Turbopack, Webpack 4 and unlisted bundlers | **Not supported** | Turbopack has a documented loader-boundary reproduction, not a source-authoring integration. |

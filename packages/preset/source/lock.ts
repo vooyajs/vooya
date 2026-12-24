@@ -38,16 +38,14 @@ function reapDeadCandidates(path: string): void {
   const directory = dirname(path);
   const prefix = `${basename(path)}.candidate-`;
   let entries: string[];
-  try { entries = readdirSync(directory); } catch (error) {
-    if (errorCode(error) === "ENOENT") return;
-    throw error;
-  }
+  try { entries = readdirSync(directory); } catch { return; }
   for (const name of entries) {
     if (!name.startsWith(prefix)) continue;
     const owner = name.slice(prefix.length);
     const pid = ownerPattern.exec(owner)?.[1];
     if (!pid || !isDead(Number(pid))) continue;
-    removeOwner(join(directory, name), owner);
+    // Leftovers are harmless; failing to clean one must not block the install.
+    try { removeOwner(join(directory, name), owner); } catch {}
   }
 }
 function isDead(pid: number): boolean {

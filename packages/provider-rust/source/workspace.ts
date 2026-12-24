@@ -11,7 +11,10 @@ import {
 import { dirname, isAbsolute, parse, posix, relative, resolve } from "node:path";
 
 import { generateRustSchemaDeclaration, generateRustStoreDeclaration } from "./schema-declarations.js";
+import { VooyaUserError } from "./errors.js";
 import type { RustComponentContract } from "./schema.js";
+
+const GENERATED_IGNORE = "*\n";
 import type { RustStoreSchema } from "./schema.js";
 import type { RustTypeSchema } from "./schema.js";
 
@@ -120,7 +123,9 @@ export function writeWorkspaceMetadata(
   };
   writeIfChanged(paths.metadata, `${JSON.stringify(value, null, 2)}\n`);
   // Keeps generated output out of Git and the formatters/linters that follow it.
-  writeIfChanged(resolve(paths.root, ".gitignore"), "*\n");
+  // Written once, so a project that tracks part of the workspace keeps its rules.
+  const ignore = resolve(paths.root, ".gitignore");
+  if (!existsSync(ignore)) writeFileSync(ignore, GENERATED_IGNORE);
 }
 
 export function cleanVooyaWorkspace(
@@ -161,7 +166,7 @@ export function writeRustSchemaDeclarations({
       if (!sourceRelativePath.endsWith(".rs")) throw new Error(`Rust component ${contract.component.name} group must point to an .rs file.`);
       const declarationPath = resolve(paths.types, sourceRelativePath.replace(/\.rs$/, ".d.rs.ts"));
       assertPathInside(declarationPath, paths.types);
-      if (expected.has(declarationPath)) throw new Error(`Multiple Rust exports own declaration ${declarationPath}.`);
+      if (expected.has(declarationPath)) throw multipleExports(sourceRelativePath);
       expected.set(declarationPath, generateRustSchemaDeclaration({ contract, framework, types }));
     }
     for (const store of stores ?? []) {
@@ -174,7 +179,7 @@ export function writeRustSchemaDeclarations({
       if (!sourceRelativePath.endsWith(".rs")) throw new Error(`Rust store ${store.name} group must point to an .rs file.`);
       const declarationPath = resolve(paths.types, sourceRelativePath.replace(/\.rs$/, ".d.rs.ts"));
       assertPathInside(declarationPath, paths.types);
-      if (expected.has(declarationPath)) throw new Error(`Multiple Rust exports own declaration ${declarationPath}.`);
+      if (expected.has(declarationPath)) throw multipleExports(sourceRelativePath);
       expected.set(declarationPath, generateRustStoreDeclaration(store, framework, types));
     }
   }
@@ -235,6 +240,10 @@ function readWorkspaceMetadata(
   }
 }
 
+function multipleExports(file: string): VooyaUserError {
+  return new VooyaUserError(`Multiple Vooya exports own ${file}. Each .rs file is one import: declare one Component or Store per file, in one artifact.`, { kind: "multiple-exports" });
+}
+
 function removeGeneratedEntries(paths: VooyaWorkspacePaths): void {
   for (const path of [
     paths.build,
@@ -242,10 +251,12 @@ function removeGeneratedEntries(paths: VooyaWorkspacePaths): void {
     paths.types,
     paths.cache,
     paths.metadata,
-    resolve(paths.root, ".gitignore"),
+    resolve(paths.root, "artifacts"),
   ]) {
     rmSync(path, { force: true, recursive: true });
   }
+  const ignore = resolve(paths.root, ".gitignore");
+  if (existsSync(ignore) && readFileSync(ignore, "utf8") === GENERATED_IGNORE) rmSync(ignore);
 }
 
 function readGeneratedDeclarations(directory: string, suffix: string): string[] {

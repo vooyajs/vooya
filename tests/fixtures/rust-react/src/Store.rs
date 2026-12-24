@@ -73,6 +73,12 @@ impl Cart {
     pub async fn touch(_store: voo::Store<Self>) {}
 
     #[voo::action]
+    pub fn bump(&mut self, handle: u32) -> u32 {
+        self.count += handle;
+        self.count
+    }
+
+    #[voo::action]
     pub fn invert(&mut self, bytes: voo::Buffer<u8>) -> voo::Buffer<u8> {
         bytes.iter().map(|byte| 255 - byte).collect::<Vec<u8>>().into()
     }

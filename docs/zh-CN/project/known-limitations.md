@@ -28,7 +28,7 @@
 | 边界 | 状态 | 含义 |
 | --- | --- | --- |
 | 通过 Vite 使用 Vue 3 与 React 19 | **Supported** | 这是主要的具名 Rust-file Component 与 Store 路径。见[兼容性矩阵](./compatibility.md)。 |
-| 通过 Vite 使用 Solid 1.9 与 Svelte 5 | **Experimental** | 有具名 Vite/Chromium fixture，但干净的 packed/registry consumer 证据更窄。 |
+| Solid 1.9 与 Svelte 5 | **Experimental** | 有具名 Vite/Chromium fixture，以及 Webpack 5 与 Rspack 2 上的 packed 生产构建。这些 bundler 上的 watch、dev server 与 registry 安装尚未验证。 |
 | Rspack/Rsbuild 与 Webpack 5 | **Supported** | Vue/React Rust-file 路径有具名 alpha source-tarball 验收。精确版本、浏览器与框架限制见[兼容性矩阵](./compatibility.md)。 |
 | Vite+、Vue Vapor 与 Octane | **Experimental** | 各自有具名、范围更窄的 fixture。Octane 仍为私有，不在公开发布图内。 |
 | Rollup、Turbopack、Webpack 4 与未列出的打包器 | **Not supported** | Turbopack 有已记录的 loader 边界复现，但不是源码编写集成。 |
