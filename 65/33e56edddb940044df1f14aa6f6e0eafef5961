@@ -1,0 +1,21 @@
+.github/workflows/integrations.yml
+  s_d83f23275385a7::t_1bdf6f531f0a24 77-78
+.github/workflows/verify.yml
+  s_d83f23275385a7::t_1bdf6f531f0a24 46-47,67,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "6533e56edddb940044df1f14aa6f6e0eafef5961",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
