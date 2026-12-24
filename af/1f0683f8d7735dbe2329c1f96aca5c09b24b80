@@ -1,0 +1,61 @@
+packages/preset/source/rename.ts
+  s_d83f23275385a7::t_573fc4efec76fb 31-33
+docs/project/known-limitations.md
+  s_d83f23275385a7::t_b073e56fd41006 33
+tests/rust-snapshot-diagnostics.mjs
+  s_d83f23275385a7::t_355374c11e830e 63
+packages/preset/test/install.test.js
+  s_d83f23275385a7::t_573fc4efec76fb 141-152
+tests/fixtures/rust-react/src/action-results.ts
+  s_d83f23275385a7::t_355374c11e830e 30,41
+tests/fixtures/rust-react/src/Store.rs
+  s_d83f23275385a7::t_355374c11e830e 76-80
+  s_d83f23275385a7::t_9b0c91ccb62a3f 75
+crates/vooya-macros/src/lib.rs
+  s_d83f23275385a7::t_0019ab50b8a3f3 264-266,270-278,375,377,389,392,407-408,411,416
+packages/provider-rust/source/workspace.ts
+  s_d83f23275385a7::t_573fc4efec76fb 14,16-17,126-128,169,182,243,254,258-259
+  s_d83f23275385a7::t_cfb8da1d2dd379 244
+  s_d83f23275385a7::t_8d8b66d4604c50 245-246
+packages/preset/source/lock.ts
+  s_d83f23275385a7::t_573fc4efec76fb 41,47-48
+tests/rust-react-source.mjs
+  s_d83f23275385a7::t_355374c11e830e 89
+docs/zh-CN/project/known-limitations.md
+  s_d83f23275385a7::t_b073e56fd41006 31
+packages/provider-rust/test/workspace.test.js
+  s_d83f23275385a7::t_cfb8da1d2dd379 197
+  s_d83f23275385a7::t_573fc4efec76fb 93-101
+crates/vooya/tests/schema_usage.rs
+  s_d83f23275385a7::t_0019ab50b8a3f3 59-65
+.changeset/pre-release-review-fixes.md
+  s_d83f23275385a7::t_8b73ee4193e789 1-11
+.changeset/reserve-omit-helper.md
+  s_d83f23275385a7::t_69a84eac2936bb 8-9
+.changeset/self-ignore-workspace.md
+  s_d83f23275385a7::t_ee2c735ccfee50 7-9
+.changeset/store-action-results.md
+  s_d83f23275385a7::t_10693e91c56218 8-10
+.changeset/typed-buffers.md
+  s_d83f23275385a7::t_de89bbc14b9c7b 8
+docs/rfcs/0012-typed-buffers.md
+  s_d83f23275385a7::t_0af69f445bdb47 38-43
+docs/rfcs/0013-async-store-actions.md
+  s_d83f23275385a7::t_298e3b68942b69 41-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "af1f0683f8d7735dbe2329c1f96aca5c09b24b80",
+  "prompts": {},
+  "sessions": {
+    "s_d83f23275385a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "644de4fa-bad1-41f5-a8cd-fccb9a139dc3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Carbon <carbon1024@foxmail.com>"
+    }
+  }
+}
