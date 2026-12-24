@@ -262,6 +262,30 @@ impl ViewElement {
         self.cleanup.defer(move || drop(subscription));
     }
 
+    /// Append a text node after the children already in this element.
+    pub fn append_text(&self, value: &str) -> Result<(), JsValue> {
+        self.element.append_with_str_1(value)
+    }
+
+    /// Append a text node bound to a signal. Unlike `bind_text`, updates touch
+    /// only that node, so sibling text and elements are kept.
+    pub fn bind_text_node<T>(&self, signal: &Signal<T>) -> Result<(), JsValue>
+    where
+        T: Clone + ::core::fmt::Display + 'static,
+    {
+        let signal = signal.clone();
+        self.append_text(&signal.get().to_string())?;
+        let node = self
+            .element
+            .last_child()
+            .ok_or_else(|| JsValue::from_str("Vooya could not create a text node"))?;
+        let subscription: SignalSubscription<T> = signal.clone().subscribe(effect(move || {
+            node.set_text_content(Some(&signal.get().to_string()));
+        }));
+        self.cleanup.defer(move || drop(subscription));
+        Ok(())
+    }
+
     /// Bind an attribute value to a signal and release the subscription with
     /// the owning element.
     pub fn bind_attribute<T>(&self, name: &str, signal: &Signal<T>) -> Result<(), JsValue>
