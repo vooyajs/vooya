@@ -35,8 +35,12 @@ changing a published TypeScript type. An explicit wrapper is additive: existing
 
 - Each crossing copies the data once. Views into WASM memory are not exposed,
   because they are invalidated when that memory grows.
-- Input must be the exact typed-array class; a plain array or another element
-  type is rejected with an ABI error.
+- Input must be an instance of the matching typed-array class (subclasses such
+  as Node's `Buffer` qualify). A plain array, another element type, or a typed
+  array created in another realm such as an iframe is rejected with an ABI
+  error; copy the latter with `new Uint8Array(value)` first.
+- Float buffers pass `NaN` and infinities through unchecked. A `NaN` inside a
+  snapshot never compares equal, so every dispatch then notifies.
 - 64-bit integer element types and `Uint8ClampedArray` are not included.
 - The schema gains `{ "kind": "buffer", "name": "<element>" }`. A provider
   older than the Rust runtime rejects that record, so update both together.

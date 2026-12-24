@@ -261,9 +261,20 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         }
         // A future must not hold `&mut self` across an await, so an async
         // action receives the Store handle and commits through `dispatch`.
-        if method.sig.asyncness.is_some() && !matches!(method.sig.inputs.first(), Some(FnArg::Typed(_))) {
+        let takes_store = matches!(method.sig.inputs.first(), Some(FnArg::Typed(input))
+            if matches!(input.ty.as_ref(), Type::Path(path) if path.path.segments.last().is_some_and(|segment| segment.ident == "Store")));
+        if method.sig.asyncness.is_some() && !takes_store {
             return syn::Error::new_spanned(&method.sig, "Async Store actions take `store: voo::Store<Self>` as their first parameter instead of a `self` receiver")
                 .into_compile_error().into();
+        }
+        // The schema names every host parameter, so each needs a plain name.
+        for input in &method.sig.inputs {
+            if let FnArg::Typed(input) = input {
+                if !matches!(input.pat.as_ref(), Pat::Ident(_)) {
+                    return syn::Error::new_spanned(&input.pat, "Store action parameters must be plain identifiers; destructure inside the method body")
+                        .into_compile_error().into();
+                }
+            }
         }
     }
     // The Store handle of an async action is not a host parameter.
@@ -361,9 +372,9 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         }
         let returns_result = action_returns_result(&method.sig.output);
         let dispatch = if returns_result {
-            quote! { let __voo_result = __voo_store.dispatch(|state| state.#method_name(#(#call_parameters),*))?; }
+            quote! { let __voo_result = __voo_store.dispatch(|__voo_state| __voo_state.#method_name(#(#call_parameters),*))?; }
         } else {
-            quote! { let __voo_result = __voo_store.dispatch(|state| state.#method_name(#(#call_parameters),*)); }
+            quote! { let __voo_result = __voo_store.dispatch(|__voo_state| __voo_state.#method_name(#(#call_parameters),*)); }
         };
         let encode = if action_value_type(&method.sig.output).is_some() {
             quote! { ::vooya::ToJs::to_js(&__voo_result) }
@@ -375,10 +386,10 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
             // Decoding and handle errors reject the promise like action errors.
             return quote! {
                 #[::vooya::__private::wasm_bindgen::prelude::wasm_bindgen]
-                pub fn #export_name(handle: u32, #(#js_parameters),*) -> ::vooya::__private::js_sys::Promise {
+                pub fn #export_name(__voo_handle: u32, #(#js_parameters),*) -> ::vooya::__private::js_sys::Promise {
                     let __voo_store = #handles_name.with(|handles| {
                         let handles = handles.borrow();
-                        let Some(Some(existing)) = handles.get(handle as usize) else {
+                        let Some(Some(existing)) = handles.get(__voo_handle as usize) else {
                             return ::core::result::Result::Err(::vooya::abi_error("invalid store handle"));
                         };
                         ::core::result::Result::Ok(existing.store.clone())
@@ -393,15 +404,16 @@ pub fn store(attribute: TokenStream, input: TokenStream) -> TokenStream {
         }
         quote! {
             #[::vooya::__private::wasm_bindgen::prelude::wasm_bindgen]
-            pub fn #export_name(handle: u32, #(#js_parameters),*) -> ::core::result::Result<::vooya::__private::wasm_bindgen::JsValue, ::vooya::__private::wasm_bindgen::JsValue> {
-                #(#decoded_parameters)*
+            pub fn #export_name(__voo_handle: u32, #(#js_parameters),*) -> ::core::result::Result<::vooya::__private::wasm_bindgen::JsValue, ::vooya::__private::wasm_bindgen::JsValue> {
+                // Resolved before decoding: an action parameter may be named `handle`.
                 let __voo_store = #handles_name.with(|handles| {
                     let handles = handles.borrow();
-                    let Some(Some(existing)) = handles.get(handle as usize) else {
+                    let Some(Some(existing)) = handles.get(__voo_handle as usize) else {
                         return ::core::result::Result::Err(::vooya::abi_error("invalid store handle"));
                     };
                     ::core::result::Result::Ok(existing.store.clone())
                 })?;
+                #(#decoded_parameters)*
                 #dispatch
                 #encode
             }

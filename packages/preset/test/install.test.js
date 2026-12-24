@@ -138,3 +138,15 @@ test("cache publish stops after the bounded attempts", () => {
   }), /EBUSY/);
   assert.equal(calls, 2);
 });
+
+test("cache publish keeps retrying when clearing the destination fails", () => {
+  let calls = 0;
+  const transient = Object.assign(new Error("EPERM"), { code: "EPERM" });
+  renameIntoPlace("staging", "cache", {
+    attempts: 3,
+    rename() { calls += 1; if (calls < 3) throw transient; },
+    remove() { throw Object.assign(new Error("EBUSY: rm"), { code: "EBUSY" }); },
+    sleep() {},
+  });
+  assert.equal(calls, 3);
+});

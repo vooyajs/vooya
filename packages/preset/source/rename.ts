@@ -28,8 +28,9 @@ export function renameIntoPlace(from: string, to: string, options: RenameIntoPla
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (!code || !TRANSIENT_RENAME_CODES.has(code) || attempt + 1 >= attempts) throw error;
-      // Clear a residual destination and back off before retrying.
-      remove(to);
+      // Clear a residual destination and back off before retrying. The
+      // destination may still be held, so the next rename decides the outcome.
+      try { remove(to); } catch {}
       sleep((options.baseDelayMs ?? 50) * (attempt + 1));
     }
   }

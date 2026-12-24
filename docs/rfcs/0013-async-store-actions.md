@@ -38,8 +38,9 @@ with a `self` receiver.
   reject the promise; nothing throws synchronously.
 - An action already running when its Store is disposed runs to completion.
   Its later commits do not notify, and its promise still settles.
-- Hook-level actions in React, Solid and Octane return `undefined` until the
-  Store is ready, as synchronous actions with results already do.
+- Hook-level actions called before the Store is ready return `undefined` in
+  React, Solid and Octane and throw in Vue and Svelte, exactly as synchronous
+  actions do; neither case is a rejected promise.
 - Async actions do not move work off the main thread. CPU-bound work still
   blocks the page; Workers are out of scope.
 - The schema action record gains an optional `"async": true`. Update core and
