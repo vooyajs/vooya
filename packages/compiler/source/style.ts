@@ -43,7 +43,7 @@ function scopeHostSelector(
   component: ComponentStyleInput,
   rule: postcss.Rule,
 ): string {
-  parser((root) => {
+  return parser((root) => {
     root.walkPseudos((pseudo) => {
       if (pseudo.value !== ":host" && pseudo.value !== ":host-context") return;
       const line = rule.source?.start?.line;
@@ -54,17 +54,21 @@ function scopeHostSelector(
       if (pseudo.value === ":host-context") {
         const params = pseudo.nodes?.map((node) => node.toString()) ?? [];
         if (params.length !== 1 || !params[0].trim()) throw unsupported;
-        selector = selector.replace(pseudo.toString(), `${params[0]} ${scope}`);
+        replacePseudo(pseudo, `${params[0]} ${scope}`);
         return;
       }
       if (!pseudo.nodes || pseudo.nodes.length === 0) {
-        selector = selector.replace(pseudo.toString(), scope);
+        replacePseudo(pseudo, scope);
         return;
       }
       const params = pseudo.nodes.map((node) => node.toString());
       if (params.length !== 1 || !params[0].trim()) throw unsupported;
-      selector = selector.replace(pseudo.toString(), `${scope}${params[0]}`);
+      replacePseudo(pseudo, `${scope}${params[0]}`);
     });
   }).processSync(selector);
-  return selector;
+}
+
+function replacePseudo(pseudo: parser.Pseudo, replacement: string): void {
+  const nodes = parser().astSync(replacement).nodes[0]?.nodes ?? [];
+  pseudo.replaceWith(...nodes.map((node) => node.clone()));
 }
