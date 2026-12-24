@@ -3,6 +3,23 @@
 Historical entries were reconstructed from published package metadata and release
 snapshots; see [release history evidence](../../docs/maintainers/release-history.md).
 
+## 0.2.0-alpha.2
+
+### Patch Changes
+
+- Updated dependencies [814d106]
+- Updated dependencies [6e2f262]
+- Updated dependencies [bd1d104]
+- Updated dependencies [af1f068]
+- Updated dependencies [a866b96]
+- Updated dependencies [3b57564]
+- Updated dependencies [4beedf4]
+- Updated dependencies [7d1cead]
+- Updated dependencies [a5d9c30]
+- Updated dependencies [52d7c49]
+- Updated dependencies [48218c6]
+  - @vooya/provider-rust@0.2.0-alpha.2
+
 ## 0.2.0-alpha.1
 
 ### Minor Changes

@@ -3,6 +3,13 @@
 Historical entries were reconstructed from published package metadata and release
 snapshots; see [release history evidence](../../docs/maintainers/release-history.md).
 
+## 0.2.0-alpha.1
+
+### Patch Changes
+
+- 3579265: Rewrite `:host` / `:host-context` pseudo nodes in scoped styles via the selector AST instead of string replacement, so matching text inside attribute values is preserved and the real host pseudo is rewritten correctly.
+- 4a407ca: Detect `:host` and `:host-context` pseudo nodes instead of substring matching. Scoped selectors whose text contains `:host` (for example attribute values) now keep their scope prefix, and `:host` forms nested inside functional pseudo-classes are rejected with a source-oriented error.
+
 ## 0.2.0-alpha.0
 
 ### Minor Changes

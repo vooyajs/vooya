@@ -3,6 +3,19 @@
 Historical entries were reconstructed from published package metadata and release
 snapshots; see [release history evidence](../../docs/maintainers/release-history.md).
 
+## 0.2.0-alpha.2
+
+### Patch Changes
+
+- 4beedf4: Reject `rust.artifacts` in the Webpack and Rspack integrations before resolving the Rust toolchain, so a configuration that only Vite supports fails with the `artifact-config` diagnostic naming the Vite-only boundary instead of a toolchain error or a silently merged build. The shared guard is exported as `assertSingleRustArtifact` from `@vooya/provider-rust` and re-exported by `@vooya/build-core`; the single-artifact path is unchanged.
+- 60a25c0: Promote the Vue/React Rust-file integrations from experimental to supported. Update package descriptions and setup guidance, and extend packed watch and development-server recovery acceptance to React alongside Vue. The supported contract covers production WASM/CSS, generated declarations, Components/Stores, props/events, lifecycle and rebuild recovery within the documented matrix.
+  
+  Use the current 0.2 alpha package graph; this support decision does not change npm release channels. Solid/Svelte on these bundlers, SSR, hydration, Module Federation and state-preserving Rust HMR remain outside the supported contract.
+- Updated dependencies [3579265]
+- Updated dependencies [4a407ca]
+  - @vooya/compiler@0.2.0-alpha.1
+  - @vooya/build-core@0.2.0-alpha.2
+
 ## 0.2.0-alpha.1
 
 ### Minor Changes
