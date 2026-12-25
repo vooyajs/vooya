@@ -60,6 +60,26 @@
       "evidence": [{ "kind": "document", "value": "docs/project/language-provider-research.md" }, { "kind": "issue", "value": "https://github.com/vooyajs/vooya/issues/181" }],
       "owner": "project/research",
       "reviewed": "main"
+    },
+    {
+      "id": "typed-buffers",
+      "statement": "Copied typed arrays through voo::Buffer<T> are current-source owned ABI values.",
+      "status": "current-source",
+      "scope": "Eight numeric element types map to typed-array classes; the React Vite 7 packed source fixture exercises Buffer<u8>/Buffer<f32> action parameters and results; zero-copy views, 64-bit integer elements and Uint8ClampedArray are excluded.",
+      "documents": ["docs/project/compatibility.md", "docs/project/known-limitations.md"],
+      "evidence": [{ "kind": "command", "value": "test:rust-react" }, { "kind": "document", "value": "docs/rfcs/0012-typed-buffers.md" }],
+      "owner": "project/compatibility",
+      "reviewed": "main"
+    },
+    {
+      "id": "async-store-actions",
+      "statement": "Async Store actions return a Promise and stay on the main thread.",
+      "status": "current-source",
+      "scope": "The React Vite 7 packed source fixture exercises async fn actions with store.dispatch commits, rejection, disposal and Promise settlement; Vue/Solid/Svelte browser evidence and typed Store domain events are not established.",
+      "documents": ["docs/project/compatibility.md", "docs/project/known-limitations.md"],
+      "evidence": [{ "kind": "command", "value": "test:rust-react" }, { "kind": "document", "value": "docs/rfcs/0013-async-store-actions.md" }],
+      "owner": "project/compatibility",
+      "reviewed": "main"
     }
   ]
 }
