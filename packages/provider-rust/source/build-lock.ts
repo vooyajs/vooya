@@ -13,7 +13,9 @@ const maxAttempts = 10;
 /** A local-filesystem, same-host lock. Publish only initialized, nonempty
  * directories. Never recursively remove the shared pathname: another process
  * may already have installed its own directory there. PID reuse deliberately
- * fails closed; age alone is not evidence that a build has stopped. */
+ * fails closed; age alone is not evidence that a build has stopped.
+ * `timeoutMs` bounds the wait for another build, not the brief retries of a
+ * call that the file system refuses. */
 export function acquireBuildLock(
   workspaceRoot: string,
   { timeoutMs = 30_000, retryMs = 50 }: { timeoutMs?: number; retryMs?: number } = {},
@@ -62,9 +64,11 @@ function reapDeadCandidates(lockPath: string): void {
   const workspaceRoot = dirname(lockPath);
   const prefix = `${basename(lockPath)}.candidate-`;
   let entries;
-  try { entries = readdirSync(workspaceRoot); } catch { return; }
-  for (const name of entries) {
-    if (!name.startsWith(prefix)) continue;
+  try { entries = readdirSync(workspaceRoot, { withFileTypes: true }); } catch { return; }
+  for (const entry of entries) {
+    const { name } = entry;
+    // A link of that name is not ours, and a removal through it would reach another directory.
+    if (!entry.isDirectory() || !name.startsWith(prefix)) continue;
     const owner = name.slice(prefix.length);
     const match = ownerPattern.exec(owner);
     if (!match || !isDead(Number(match[1]))) continue;

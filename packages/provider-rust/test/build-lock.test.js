@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import test from "node:test";
@@ -51,13 +51,15 @@ const workerSource = String.raw`
     syncBuiltinESMExports();
   }
   // "refuse:<call>:<code>:<times>": the first calls on the lock's paths fail as
-  // they do on Windows while another handle still holds the path.
-  if (mode.startsWith("refuse:")) {
+  // they do on Windows while another handle still holds the path. "refuse-release:"
+  // counts only the calls of the release.
+  let refusing = mode.startsWith("refuse:");
+  if (refusing || mode.startsWith("refuse-release:")) {
     const [, call, code, times] = mode.split(":");
     const original = fs[call];
     let left = Number(times);
     fs[call] = function(path, ...rest) {
-      if (left > 0 && resolve(String(path)).startsWith(resolve(root, ".build.lock"))) {
+      if (refusing && left > 0 && resolve(String(path)).startsWith(resolve(root, ".build.lock"))) {
         left -= 1;
         throw Object.assign(new Error(code + ": refused " + path), { code });
       }
@@ -79,6 +81,7 @@ const workerSource = String.raw`
       fs.closeSync(fd);
       fs.unlinkSync(marker);
     }
+    refusing = true;
     release();
     release(); // idempotence must not remove a subsequent owner's directory.
     process.send({ kind: "released" });
@@ -236,7 +239,7 @@ test("candidates of dead processes are removed; those of a live process stay", a
 
 for (const call of ["lstatSync", "readdirSync", "unlinkSync", "rmdirSync"]) {
   for (const code of ["EPERM", "EACCES", "EBUSY"]) {
-    test(`a brief ${code} from ${call} fails neither the release nor the recovery of a dead owner`, async (t) => {
+    test(`a brief ${code} from ${call} fails neither the acquisition nor the recovery of a dead owner`, async (t) => {
       const root = fixture(t);
       await worker(t, root, `refuse:${call}:${code}:3`).success();
       assert.deepEqual(readdirSync(root), []);
@@ -247,12 +250,34 @@ for (const call of ["lstatSync", "readdirSync", "unlinkSync", "rmdirSync"]) {
   }
 }
 
-test("a removal that stays refused is reported, and other errors are not retried", async (t) => {
+for (const call of ["unlinkSync", "rmdirSync"]) {
+  for (const code of ["EPERM", "EACCES", "EBUSY"]) {
+    test(`a brief ${code} from ${call} does not fail the release`, async (t) => {
+      const root = fixture(t);
+      await worker(t, root, `refuse-release:${call}:${code}:3`).success();
+      assert.deepEqual(readdirSync(root), []);
+    });
+  }
+}
+
+test("a release that stays refused is reported, and other errors are not retried", async (t) => {
   for (const [code, times] of [["EPERM", 1000], ["EIO", 1]]) {
     const root = fixture(t);
-    const child = worker(t, root, `refuse:unlinkSync:${code}:${times}`);
+    const child = worker(t, root, `refuse-release:unlinkSync:${code}:${times}`);
     assert.equal((await child.message("error")).code, code);
+    assert.ok(child.messages.some((message) => message.kind === "acquired"));
   }
+});
+
+test("a link with the name of a dead candidate is left alone, and so is what it points to", async (t) => {
+  const root = fixture(t);
+  const outside = fixture(t);
+  const owner = staleDirectory(outside, await deadPid(t, root));
+  const target = resolve(outside, ".build.lock");
+  const link = `.build.lock.candidate-${owner}`;
+  symlinkSync(target, resolve(root, link), "junction");
+  await worker(t, root, "once").success();
+  assert.deepEqual([readdirSync(root), readdirSync(target)], [[link], [owner]]);
 });
 
 test("a candidate that cannot be removed does not fail the build", async (t) => {
