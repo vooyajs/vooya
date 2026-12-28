@@ -216,7 +216,7 @@ export function resolveRustSchemaGroup(application: string, group: string): stri
       const path = resolve(directory, entry.name);
       if (entry.isDirectory()) {
         if (entry.name !== ".vooya" && entry.name !== "node_modules") visit(path);
-      } else if (entry.isFile() && path.endsWith(".rs") && suffixes.some((suffix) => path.replaceAll("\\", "/").endsWith(suffix))) {
+      } else if (entry.isFile() && path.endsWith(".rs") && matchesSchemaSuffix(path, suffixes)) {
         matches.push(path);
       }
     }
@@ -224,6 +224,11 @@ export function resolveRustSchemaGroup(application: string, group: string): stri
   visit(application);
   if (matches.length === 1) return matches[0];
   throw new Error(`Could not resolve Rust schema source group "${group}" under ${application}.`);
+}
+
+function matchesSchemaSuffix(path: string, suffixes: string[]): boolean {
+  const normalizedPath = path.replaceAll("\\", "/");
+  return suffixes.some((suffix) => normalizedPath === suffix || normalizedPath.endsWith(`/${suffix}`));
 }
 
 function readWorkspaceMetadata(

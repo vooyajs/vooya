@@ -171,6 +171,23 @@ test("resolves sourceRoot dot schema groups with normalized paths", () => {
   }
 });
 
+test("schema group suffix matching requires a path boundary", () => {
+  const root = mkdtempSync(resolve(tmpdir(), "vooya-schema-suffix-"));
+  try {
+    const source = resolve(root, "src", "MyCounter.rs");
+    mkdirSync(resolve(source, ".."), { recursive: true });
+    writeFileSync(source, "// authored Rust");
+    assert.throws(
+      () => resolveRustSchemaGroup(root, "Counter.rs"),
+      /Could not resolve Rust schema source group/,
+    );
+    assert.equal(resolveRustSchemaGroup(root, "MyCounter.rs"), source);
+    assert.equal(resolveRustSchemaGroup(root, "src/MyCounter.rs"), source);
+  } finally {
+    rmSync(root, { force: true, recursive: true });
+  }
+});
+
 test("separate artifacts retain their type graphs and reject duplicate source ownership before writes", () => {
   const root = mkdtempSync(resolve(tmpdir(), "vooya-artifact-types-"));
   try {
