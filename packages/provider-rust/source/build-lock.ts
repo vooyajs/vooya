@@ -1,16 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 
 import { VooyaUserError } from "./errors.js";
 
 const sleepCell = new Int32Array(new SharedArrayBuffer(4));
 const ownerPattern = /^([1-9]\d*)-[0-9a-f-]{36}\.owner$/;
+/** Windows can briefly refuse to read or remove a path that another handle still holds. */
+const transientCodes = new Set(["EPERM", "EACCES", "EBUSY"]);
+const maxAttempts = 10;
 
 /** A local-filesystem, same-host lock. Publish only initialized, nonempty
  * directories. Never recursively remove the shared pathname: another process
  * may already have installed its own directory there. PID reuse deliberately
- * fails closed; age alone is not evidence that a build has stopped. */
+ * fails closed; age alone is not evidence that a build has stopped.
+ * `timeoutMs` bounds the wait for another build, not the brief retries of a
+ * call that the file system refuses. */
 export function acquireBuildLock(
   workspaceRoot: string,
   { timeoutMs = 30_000, retryMs = 50 }: { timeoutMs?: number; retryMs?: number } = {},
@@ -19,12 +24,15 @@ export function acquireBuildLock(
   const lockPath = resolve(workspaceRoot, ".build.lock");
   const owner = `${process.pid}-${randomUUID()}.owner`;
   const candidate = `${lockPath}.candidate-${owner}`;
+  reapDeadCandidates(lockPath);
   mkdirSync(candidate);
   try {
     writeFileSync(resolve(candidate, owner), "", { flag: "wx" });
     const deadline = performance.now() + timeoutMs;
     while (true) {
       try {
+        // Windows renames a directory over a file, even over the PID file of a live build.
+        if (statLock(lockPath)?.isFile()) throw Object.assign(new Error(`${lockPath} is a PID file`), { code: "EEXIST" });
         renameSync(candidate, lockPath);
         let released = false;
         return () => {
@@ -50,12 +58,33 @@ export function acquireBuildLock(
   }
 }
 
-function recoverDeadOwner(lockPath: string): void {
-  let stat;
-  try { stat = lstatSync(lockPath); } catch (cause) {
-    if (errorCode(cause) === "ENOENT") return;
-    throw cause;
+/** A process that dies before its rename leaves its private directory behind,
+ * empty when it had not written the owner file yet. */
+function reapDeadCandidates(lockPath: string): void {
+  const workspaceRoot = dirname(lockPath);
+  const prefix = `${basename(lockPath)}.candidate-`;
+  let entries;
+  try { entries = readdirSync(workspaceRoot, { withFileTypes: true }); } catch { return; }
+  for (const entry of entries) {
+    const { name } = entry;
+    // A link of that name is not ours, and a removal through it would reach another directory.
+    if (!entry.isDirectory() || !name.startsWith(prefix)) continue;
+    const owner = name.slice(prefix.length);
+    const match = ownerPattern.exec(owner);
+    if (!match || !isDead(Number(match[1]))) continue;
+    // A leftover is harmless: one that cannot be removed now must neither
+    // block nor delay this build. The next acquisition tries again.
+    try { removeOwner(resolve(workspaceRoot, name), owner, 1); } catch {}
   }
+}
+
+function statLock(lockPath: string) {
+  return retryRefused(() => lstatSync(lockPath), ["ENOENT"]);
+}
+
+function recoverDeadOwner(lockPath: string): void {
+  const stat = statLock(lockPath);
+  if (!stat) return;
   if (stat.isFile()) {
     // Migration from the original PR's PID file. unlink cannot delete a newly
     // installed directory, even if another reaper replaced the stale file.
@@ -72,11 +101,8 @@ function recoverDeadOwner(lockPath: string): void {
     return;
   }
   if (!stat.isDirectory()) return;
-  let owners;
-  try { owners = readdirSync(lockPath); } catch (cause) {
-    if (errorCode(cause) === "ENOENT") return;
-    throw cause;
-  }
+  const owners = retryRefused(() => readdirSync(lockPath), ["ENOENT", "ENOTDIR"]);
+  if (!owners) return;
   for (const owner of owners) {
     const match = ownerPattern.exec(owner);
     if (match && isDead(Number(match[1]))) removeOwner(lockPath, owner);
@@ -91,16 +117,26 @@ function isDead(pid: number): boolean {
   }
 }
 
-function removeOwner(directory: string, owner: string): void {
-  try { unlinkSync(resolve(directory, owner)); } catch (cause) {
-    if (!["ENOENT", "ENOTDIR"].includes(errorCode(cause))) throw cause;
-  }
-  removeEmptyDirectory(directory);
+function removeOwner(directory: string, owner: string, attempts = maxAttempts): void {
+  retryRefused(() => unlinkSync(resolve(directory, owner)), ["ENOENT", "ENOTDIR"], attempts);
+  removeEmptyDirectory(directory, attempts);
 }
 
-function removeEmptyDirectory(directory: string): void {
-  try { rmdirSync(directory); } catch (cause) {
-    if (!["ENOENT", "ENOTEMPTY", "EEXIST", "ENOTDIR"].includes(errorCode(cause))) throw cause;
+function removeEmptyDirectory(directory: string, attempts = maxAttempts): void {
+  retryRefused(() => rmdirSync(directory), ["ENOENT", "ENOTEMPTY", "EEXIST", "ENOTDIR"], attempts);
+}
+
+/** The result of `call`, or undefined when it fails with a `settled` code. Both
+ * removals are safe to repeat: the owner's file name is unique, and rmdir
+ * refuses a directory in which another process has installed its own lock. */
+function retryRefused<T>(call: () => T, settled: string[], attempts = maxAttempts): T | undefined {
+  for (let attempt = 1; ; attempt += 1) {
+    try { return call(); } catch (cause) {
+      const code = errorCode(cause);
+      if (settled.includes(code)) return undefined;
+      if (!transientCodes.has(code) || attempt >= attempts) throw cause;
+      Atomics.wait(sleepCell, 0, 0, 20 * attempt);
+    }
   }
 }
 
