@@ -31,7 +31,8 @@ function hasHostPseudo(selector: string): boolean {
   let found = false;
   parser((root) => {
     root.walkPseudos((pseudo) => {
-      if (pseudo.value === ":host" || pseudo.value === ":host-context") found = true;
+      const name = pseudo.value.toLowerCase();
+      if (name === ":host" || name === ":host-context") found = true;
     });
   }).processSync(selector);
   return found;
@@ -45,13 +46,14 @@ function scopeHostSelector(
 ): string {
   return parser((root) => {
     root.walkPseudos((pseudo) => {
-      if (pseudo.value !== ":host" && pseudo.value !== ":host-context") return;
+      const name = pseudo.value.toLowerCase();
+      if (name !== ":host" && name !== ":host-context") return;
       const line = rule.source?.start?.line;
       const location = `${component.id}${line === undefined ? "" : `:${line}`}`;
       const unsupported = new Error(`Unsupported :host selector "${pseudo.toString()}" in ${location}.`);
 
       if (isNestedPseudo(pseudo)) throw unsupported;
-      if (pseudo.value === ":host-context") {
+      if (name === ":host-context") {
         const params = pseudo.nodes?.map((node) => node.toString()) ?? [];
         if (params.length !== 1 || !params[0].trim()) throw unsupported;
         replacePseudo(pseudo, `${params[0]} ${scope}`);
