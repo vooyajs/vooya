@@ -88,6 +88,41 @@ test("rewrites only actual :host pseudo nodes, not matching attribute text", () 
   assert.doesNotMatch(css, /data-label="[^"]*data-voo-scope/);
 });
 
+test("recognizes :host pseudo names case-insensitively", () => {
+  const css = compileComponentStyle({
+    ...component,
+    style: {
+      content: `:HOST { color: red; }
+:Host(.active) > button { color: blue; }
+:HOST-CONTEXT(.dark) p { color: green; }`,
+      scoped: true,
+    },
+  });
+
+  assert.match(css, /\[data-voo-scope="voo-[a-f0-9]+"\] \{ color: red; \}/);
+  assert.match(css, /\[data-voo-scope="voo-[a-f0-9]+"\]\.active > button \{ color: blue; \}/);
+  assert.match(css, /\.dark \[data-voo-scope="voo-[a-f0-9]+"\] p \{ color: green; \}/);
+});
+
+test("rejects unsupported mixed-case :host forms", () => {
+  for (const source of [
+    ":HOST() { color: red; }",
+    ":Host(.a, .b) { color: red; }",
+  ]) {
+    assert.throws(
+      () =>
+        compileComponentStyle({
+          ...component,
+          style: { content: source, scoped: true },
+        }),
+      (error) =>
+        error instanceof Error &&
+        /Unsupported :host selector/.test(error.message) &&
+        /Counter\.rs/.test(error.message),
+    );
+  }
+});
+
 test("rejects :host nested inside functional pseudo-classes", () => {
   for (const source of [
     ":not(:host) { color: red; }",
