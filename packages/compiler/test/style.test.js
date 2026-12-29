@@ -107,7 +107,7 @@ test("rejects :host nested inside functional pseudo-classes", () => {
   }
 });
 
-test("rejects multiple host pseudos in one selector at the rule's source line", () => {
+test("rejects multiple host pseudos in one selector", () => {
   for (const selector of [
     ":host(.a):host-context(.dark)",
     ":host:host",
@@ -123,6 +123,22 @@ test("rejects multiple host pseudos in one selector at the rule's source line", 
       (error) =>
         error instanceof Error &&
         error.message === `Unsupported :host selector "${selector}" in /app/Counter.rs:2.`,
+    );
+  }
+});
+
+test("reports the second host pseudo's source line in a multiline selector list", () => {
+  for (const [prefix, selector, suffix, line] of [
+    ['[data-label=":host:host"],\n', ":host:host", "", 2],
+    [".other, /* a\nb */\n", ':host > [data-label=":host"]\n:host-context(.dark)', "", 4],
+    [".ok,\n", ":host >\n:host", ",\n:", 3],
+  ]) {
+    const content = `${prefix}${selector}${suffix} { color: red; }`;
+    assert.throws(
+      () => compileComponentStyle({ ...component, style: { content, scoped: true } }),
+      (error) =>
+        error instanceof Error &&
+        error.message === `Unsupported :host selector "${selector}" in /app/Counter.rs:${line}.`,
     );
   }
 });

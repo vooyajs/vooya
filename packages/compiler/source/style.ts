@@ -12,9 +12,9 @@ export function compileComponentStyle(component: ComponentStyleInput): string {
   const scope = `[data-voo-scope="${generatedScopeId(component)}"]`;
   root.walkRules((rule) => {
     if (rule.parent?.type === "atrule" && /keyframes$/i.test(rule.parent.name)) return;
-    rule.selectors = rule.selectors.map((selector) => {
+    rule.selectors = rule.selectors.map((selector, index) => {
       if (!hasHostPseudo(selector)) return `${scope} ${selector}`;
-      return scopeHostSelector(selector, scope, component, rule);
+      return scopeHostSelector(selector, scope, component, rule, index);
     });
   });
   return root.toString();
@@ -27,14 +27,45 @@ function isNestedPseudo(pseudo: parser.Pseudo): boolean {
   return false;
 }
 
+function isHostPseudo(node: parser.Node): boolean {
+  return node.type === "pseudo" && (node.value === ":host" || node.value === ":host-context");
+}
+
 function hasHostPseudo(selector: string): boolean {
   let found = false;
   parser((root) => {
     root.walkPseudos((pseudo) => {
-      if (pseudo.value === ":host" || pseudo.value === ":host-context") found = true;
+      if (isHostPseudo(pseudo)) found = true;
     });
   }).processSync(selector);
   return found;
+}
+
+function repeatedHostLine(
+  rule: postcss.Rule,
+  selectorIndex: number,
+  pseudo: parser.Pseudo,
+): number | undefined {
+  try {
+    if (rule.raws.selector) {
+      // PostCSS may have stripped comments containing line breaks.
+      const selector = parser().astSync(rule.raws.selector.raw).nodes[selectorIndex];
+      const repeated = selector?.nodes.filter(isHostPseudo)[1];
+      if (repeated) return rule.positionInside(repeated.sourceIndex).line;
+    } else {
+      // Skip complete earlier branches, including any matching text inside attributes.
+      let cursor = 0;
+      for (const [index, selector] of rule.selectors.entries()) {
+        const start = rule.selector.indexOf(selector, cursor);
+        if (start < 0) break;
+        if (index === selectorIndex) return rule.positionInside(start + pseudo.sourceIndex).line;
+        cursor = start + selector.length;
+      }
+    }
+  } catch {
+    // Keep the original diagnostic if the raw selector list cannot be parsed.
+  }
+  return rule.source?.start?.line;
 }
 
 function scopeHostSelector(
@@ -42,17 +73,21 @@ function scopeHostSelector(
   scope: string,
   component: ComponentStyleInput,
   rule: postcss.Rule,
+  selectorIndex: number,
 ): string {
   return parser((root) => {
     let seenHost = false;
     root.walkPseudos((pseudo) => {
-      if (pseudo.value !== ":host" && pseudo.value !== ":host-context") return;
-      const line = rule.source?.start?.line;
+      if (!isHostPseudo(pseudo)) return;
+      const nested = isNestedPseudo(pseudo);
+      const line = seenHost && !nested
+        ? repeatedHostLine(rule, selectorIndex, pseudo)
+        : rule.source?.start?.line;
       const location = `${component.id}${line === undefined ? "" : `:${line}`}`;
       const target = seenHost ? selector : pseudo.toString();
       const unsupported = new Error(`Unsupported :host selector "${target}" in ${location}.`);
 
-      if (seenHost || isNestedPseudo(pseudo)) throw unsupported;
+      if (seenHost || nested) throw unsupported;
       seenHost = true;
 
       if (pseudo.value === ":host-context") {
