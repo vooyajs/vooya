@@ -44,13 +44,17 @@ function scopeHostSelector(
   rule: postcss.Rule,
 ): string {
   return parser((root) => {
+    let seenHost = false;
     root.walkPseudos((pseudo) => {
       if (pseudo.value !== ":host" && pseudo.value !== ":host-context") return;
       const line = rule.source?.start?.line;
       const location = `${component.id}${line === undefined ? "" : `:${line}`}`;
-      const unsupported = new Error(`Unsupported :host selector "${pseudo.toString()}" in ${location}.`);
+      const target = seenHost ? selector : pseudo.toString();
+      const unsupported = new Error(`Unsupported :host selector "${target}" in ${location}.`);
 
-      if (isNestedPseudo(pseudo)) throw unsupported;
+      if (seenHost || isNestedPseudo(pseudo)) throw unsupported;
+      seenHost = true;
+
       if (pseudo.value === ":host-context") {
         const params = pseudo.nodes?.map((node) => node.toString()) ?? [];
         if (params.length !== 1 || !params[0].trim()) throw unsupported;

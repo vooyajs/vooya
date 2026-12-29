@@ -107,6 +107,26 @@ test("rejects :host nested inside functional pseudo-classes", () => {
   }
 });
 
+test("rejects multiple host pseudos in one selector at the rule's source line", () => {
+  for (const selector of [
+    ":host(.a):host-context(.dark)",
+    ":host:host",
+    ":host-context(.dark):host-context(.compact)",
+    ":host > :host(.child)",
+  ]) {
+    assert.throws(
+      () =>
+        compileComponentStyle({
+          ...component,
+          style: { content: `.button { color: blue; }\n${selector} { color: red; }`, scoped: true },
+        }),
+      (error) =>
+        error instanceof Error &&
+        error.message === `Unsupported :host selector "${selector}" in /app/Counter.rs:2.`,
+    );
+  }
+});
+
 test("rejects unsupported :host forms with a source-oriented error", () => {
   for (const source of [
     ":host() { color: red; }",
