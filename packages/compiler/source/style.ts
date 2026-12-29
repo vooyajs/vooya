@@ -41,29 +41,52 @@ function hasHostPseudo(selector: string): boolean {
   return found;
 }
 
+function originalSelectorIndex(rule: postcss.Rule, index: number, selectorEnd: number): number | undefined {
+  if (!rule.raws.selector) return index;
+  const { raw, value } = rule.raws.selector;
+  // Treat retained comments as whole tokens, even next to a removed comment
+  // with the same prefix. Later selectors may be malformed.
+  const comments = new Map<number, string>();
+  try {
+    parser().astSync(value.slice(0, selectorEnd)).walkComments((comment) => {
+      comments.set(comment.sourceIndex, comment.value);
+    });
+  } catch {
+    return undefined;
+  }
+
+  let removed = 0;
+  for (let i = 0; i <= index;) {
+    const source = i + removed;
+    const token = comments.get(i) ?? value[i];
+    if (raw.startsWith(token, source)) {
+      i += token.length;
+      continue;
+    }
+    if (!raw.startsWith("/*", source)) return undefined;
+    const end = raw.indexOf("*/", source + 2);
+    if (end < 0) return undefined;
+    removed += end + 2 - source;
+  }
+  return index + removed;
+}
+
 function repeatedHostLine(
   rule: postcss.Rule,
   selectorIndex: number,
   pseudo: parser.Pseudo,
 ): number | undefined {
-  try {
-    if (rule.raws.selector) {
-      // PostCSS may have stripped comments containing line breaks.
-      const selector = parser().astSync(rule.raws.selector.raw).nodes[selectorIndex];
-      const repeated = selector?.nodes.filter(isHostPseudo)[1];
-      if (repeated) return rule.positionInside(repeated.sourceIndex).line;
-    } else {
-      // Skip complete earlier branches, including any matching text inside attributes.
-      let cursor = 0;
-      for (const [index, selector] of rule.selectors.entries()) {
-        const start = rule.selector.indexOf(selector, cursor);
-        if (start < 0) break;
-        if (index === selectorIndex) return rule.positionInside(start + pseudo.sourceIndex).line;
-        cursor = start + selector.length;
-      }
+  // Skip complete earlier branches, including any matching text inside attributes.
+  let cursor = 0;
+  for (const [index, selector] of rule.selectors.entries()) {
+    const start = rule.selector.indexOf(selector, cursor);
+    if (start < 0) break;
+    if (index === selectorIndex) {
+      const offset = originalSelectorIndex(rule, start + pseudo.sourceIndex, start + selector.length);
+      if (offset !== undefined && rule.source?.start) return rule.positionInside(offset).line;
+      break;
     }
-  } catch {
-    // Keep the original diagnostic if the raw selector list cannot be parsed.
+    cursor = start + selector.length;
   }
   return rule.source?.start?.line;
 }
@@ -79,15 +102,12 @@ function scopeHostSelector(
     let seenHost = false;
     root.walkPseudos((pseudo) => {
       if (!isHostPseudo(pseudo)) return;
-      const nested = isNestedPseudo(pseudo);
-      const line = seenHost && !nested
-        ? repeatedHostLine(rule, selectorIndex, pseudo)
-        : rule.source?.start?.line;
+      const line = seenHost ? repeatedHostLine(rule, selectorIndex, pseudo) : rule.source?.start?.line;
       const location = `${component.id}${line === undefined ? "" : `:${line}`}`;
       const target = seenHost ? selector : pseudo.toString();
       const unsupported = new Error(`Unsupported :host selector "${target}" in ${location}.`);
 
-      if (seenHost || nested) throw unsupported;
+      if (seenHost || isNestedPseudo(pseudo)) throw unsupported;
       seenHost = true;
 
       if (pseudo.value === ":host-context") {

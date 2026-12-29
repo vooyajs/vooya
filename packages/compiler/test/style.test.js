@@ -132,6 +132,9 @@ test("reports the second host pseudo's source line in a multiline selector list"
     ['[data-label=":host:host"],\n', ":host:host", "", 2],
     [".other, /* a\nb */\n", ':host > [data-label=":host"]\n:host-context(.dark)', "", 4],
     [".ok,\n", ":host >\n:host", ",\n:", 3],
+    [".ok, /*a\nb*/\n", ":host >\n:host", ",\n:", 4],
+    [".a, /* text /* one\n*/", "/* text /* two */:host:host", ",\n:", 2],
+    [".ok,\n", ":host:not(\n:host)", "", 3],
   ]) {
     const content = `${prefix}${selector}${suffix} { color: red; }`;
     assert.throws(
