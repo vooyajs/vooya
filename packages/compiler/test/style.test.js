@@ -118,7 +118,7 @@ test("rejects multiple host pseudos in one selector at the rule's source line", 
       () =>
         compileComponentStyle({
           ...component,
-          style: { content: `.button { color: blue; }\n${selector} { color: red; }`, scoped: true },
+          style: { content: `.button { color: blue; }\n.other, ${selector} { color: red; }`, scoped: true },
         }),
       (error) =>
         error instanceof Error &&
