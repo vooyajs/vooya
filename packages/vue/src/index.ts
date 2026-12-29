@@ -39,7 +39,7 @@ export interface VooyaStoreBridge<TStore extends VooyaStore<unknown>> {
 export function defineVooyaStore<TStore extends VooyaStore<unknown>>(
   bridge: VooyaStoreBridge<TStore>,
 ) {
-  return function useGeneratedVooyaStore(options: VooyaStoreOptions = {}) {
+  return function useGeneratedVooyaStore(options: Omit<VooyaStoreOptions, "disposeOnUnmount"> = {}) {
     const consumed = useVooyaStore(() => bridge.create(), {
       ...options,
       disposeOnUnmount: true,

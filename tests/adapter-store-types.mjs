@@ -85,7 +85,8 @@ createCounterStore().then(store => {
   store.add("wrong");
 });
 ${framework === "vue" ? "useVooyaStore<number>(createCounterStore());" : "useVooyaStore<number, undefined, CounterStore>(createCounterStore, undefined);"}
-defineVooyaStore({ name: "Counter", create: createCounterStore, actions: ["add"] });
+const hookFromBridge = defineVooyaStore({ name: "Counter", create: createCounterStore, actions: ["add"] });
+${framework === "vue" ? '// @ts-expect-error the hook returned by defineVooyaStore always owns disposal\nhookFromBridge({ disposeOnUnmount: false });' : ""}
 ${framework === "vue" ? "" : 'binding.store?.add(1);\n// @ts-expect-error adapter store retains action arguments\nbinding.store?.add("wrong");'}
 `,
     );
