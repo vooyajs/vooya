@@ -4,5 +4,15 @@
   import { initializeWasm } from "@vooya/vite/runtime";
   import init, { revision } from "virtual:lab-runtime";
 
-  window.counter = { revision, open: async () => (await initializeWasm(init))() };
+  window.counter = {
+    revision,
+    async openDirect() {
+      const mount = await init();
+      return mount();
+    },
+    async open() {
+      const mount = await initializeWasm(init);
+      return mount();
+    },
+  };
 </script>

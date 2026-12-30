@@ -71,7 +71,7 @@ async function exercise(server) {
   const base = address(server);
   const errors = [];
   const requests = [];
-  let fail = true;
+  let failNextData = false;
   page.setDefaultTimeout(8000);
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -82,17 +82,26 @@ async function exercise(server) {
       return compile(...args);
     };
   });
-  function checkRequests() {
-    assert.ok(requests.every(path => path.startsWith("/preview/lab/")), requests);
-    assert.deepEqual(requests.map(file => file.split(".").at(-1)).sort(), ["data", "wasm"]);
+  async function assertLoadCounts(label, pairs, compilations) {
+    for (const path of requests) assert.ok(path.startsWith("/preview/lab/"), path);
+    const wasm = requests.filter(file => file.endsWith(".wasm")).length;
+    const data = requests.filter(file => file.endsWith(".data")).length;
+    const calls = await page.evaluate(() => {
+      const count = window.compileCalls;
+      window.compileCalls = 0;
+      return count;
+    });
+    assert.deepEqual([wasm, data, calls], [pairs, pairs, compilations], label);
+    console.log(label, { wasm, data, compileCalls: calls });
+    requests.length = 0;
   }
   await page.route("**/*", route => {
     const request = route.request();
     if (request.resourceType() === "fetch") {
       const file = new URL(request.url()).pathname;
       requests.push(file);
-      if (fail && file.endsWith(".data")) {
-        fail = false;
+      if (failNextData && file.endsWith(".data")) {
+        failNextData = false;
         return route.fulfill({ status: 503, body: "Offline" });
       }
     }
@@ -101,43 +110,55 @@ async function exercise(server) {
   await page.goto(base);
   await page.waitForFunction(() => window.counter !== undefined);
   assert.deepEqual(requests, []);
+  // Use the same loader and asset URLs in both cases. Playwright routing
+  // disables HTTP caching, so these counts describe application requests.
+  const direct = await page.evaluate(async () => {
+    const [left, right] = await Promise.all([window.counter.openDirect(), window.counter.openDirect()]);
+    const values = [left.add(2), right.add(5)];
+    left.dispose();
+    right.dispose();
+    return values;
+  });
+  assert.deepEqual(direct, [9, 12]);
+  await assertLoadCounts("Independent initialization", 2, 2);
+
+  failNextData = true;
   const failure = await page.evaluate(async () => {
     const attempts = await Promise.allSettled([window.counter.open(), window.counter.open()]);
     return attempts.map(result => result.reason?.message);
   });
   assert.match(failure[0], /\.data.*503/);
   assert.equal(failure[1], failure[0]);
-  checkRequests();
-  assert.equal(await page.evaluate(() => window.compileCalls), 0);
-  requests.length = 0;
+  await assertLoadCounts("Shared failure", 1, 0);
+
   const outcome = await page.evaluate(async () => {
     const [left, right] = await Promise.all([window.counter.open(), window.counter.open()]);
     const values = [left.add(2), right.add(5)];
     left.dispose();
     values.push(right.add(1));
     right.dispose();
-    const next = await window.counter.open();
-    values.push(next.add(0));
-    next.dispose();
     return values;
   });
-  assert.deepEqual(outcome, [9, 12, 13, 7]);
-  checkRequests();
-  assert.equal(await page.evaluate(() => window.compileCalls), 1);
+  assert.deepEqual(outcome, [9, 12, 13]);
+  await assertLoadCounts("Shared retry", 1, 1);
+
+  assert.equal(await page.evaluate(firstValue), 7);
+  await assertLoadCounts("Remount after disposal", 0, 0);
   assert.deepEqual(errors, []);
-  console.log("Shared failure, retry and remount passed", outcome);
   await page.close();
+}
+
+async function firstValue() {
+  const instance = await window.counter.open();
+  const value = instance.add(0);
+  instance.dispose();
+  return value;
 }
 
 async function exerciseUpdate(dev) {
   const base = address(dev.httpServer);
   const page = await browser.newPage();
   const next = await browser.newPage();
-  const firstValue = () => window.counter.open().then(instance => {
-    const value = instance.add(0);
-    instance.dispose();
-    return value;
-  });
   async function edit(value) {
     const before = dev.watcher.listenerCount("change");
     let timer, changed;

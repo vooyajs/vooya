@@ -20,6 +20,12 @@ bindings, component/store behavior, and lifecycle.
 - The preset prepares native build tools. It is not a compiler running in the
   browser. Native toolchains and deployed WASM have different requirements.
 
+For an existing Wasm build, check the producer's JavaScript entry, required
+assets, readiness signal, and cleanup hooks. The [prebuilt Wasm experiment](docs/project/prebuilt-wasm.md)
+uses a test-only Vite plugin and virtual module. Keep both out of application
+setup instructions. The [documentation index](docs/public/llms.txt) separates
+public guides from research.
+
 Check [project status](docs/project/status.md) and the
 [compatibility matrix](docs/project/compatibility.md) before making support
 claims. Use [RFC 0008](docs/rfcs/0008-layer-boundary-and-roadmap.md) for design
@@ -61,6 +67,7 @@ checks. Start with the smallest meaningful check, then cover affected callers.
 | Change | Starting checks |
 | --- | --- |
 | Documentation | `npm run verify:docs`; `npm run docs:build` for site changes |
+| Prebuilt loader research | `npm run test:provider-loader` with Playwright Chromium |
 | Rust provider / build pipeline | `npm run test:build-core`, plus the affected consumer fixture |
 | Compiler helpers | `npm run test:compiler` |
 | Vue / React adapters | `npm run test:vue` / `npm run test:react`, plus the affected typecheck |

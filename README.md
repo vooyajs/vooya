@@ -118,6 +118,18 @@ See the [compatibility matrix](https://vooyajs.com/project/compatibility),
 versions and verified combinations. The current development line has removed
 the custom source format and its tooling; see the [migration guide](docs/project/retired-authoring.md).
 
+## Already have a Wasm build?
+
+A browser game can run in an iframe. Your lobby still needs to know when
+the player can take control and how to pause the game when the shop opens.
+
+Our [prebuilt Wasm research](docs/project/prebuilt-wasm.md)
+([中文](docs/zh-CN/project/prebuilt-wasm.md)) explores how a small adapter
+for each build format could let the next game reuse the lobby's loading,
+retry, and cleanup logic. In a Vite test, two counters share one successful load
+and keep their state separate. Vooya's supported workflow still starts
+with Rust `.rs` files.
+
 ## Learn more
 
 - [Rust authoring](https://vooyajs.com/guide/rust-file-authoring) — Components, Stores, props, events, and styles.
@@ -125,6 +137,7 @@ the custom source format and its tooling; see the [migration guide](docs/project
 - [Tooling and dependencies](https://vooyajs.com/reference/tooling) — Cargo dependencies, preset, and diagnostics.
 - [Examples](https://vooyajs.com/examples/) — explore real workloads and local demos.
 - [Design records](docs/README.md#design-records) — architecture proposals and decisions.
+- [AI documentation index](docs/public/llms.txt) — public guides, support boundaries and research for coding assistants.
 
 ## Community
 

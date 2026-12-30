@@ -1,0 +1,22 @@
+# Vooya
+
+> Vooya connects Rust `.rs` Components and Stores to existing web apps. The host framework owns routing and the surrounding UI.
+
+## Building an app
+
+- [Getting started](https://vooyajs.com/guide/getting-started) covers beta installation and framework setup.
+- [Rust file authoring](https://vooyajs.com/guide/rust-file-authoring) covers Components, Stores, props, and events.
+- [API reference](https://vooyajs.com/reference/api) lists public exports and configuration options.
+- [Tooling](https://vooyajs.com/reference/tooling) covers Cargo dependencies, toolchain selection, and diagnostics.
+- [Component ownership](https://vooyajs.com/concepts/component-boundary) explains which parts of the page Rust controls.
+
+## Checking support
+
+- [Project status](https://vooyajs.com/project/status) distinguishes published beta packages, opt-in alpha releases, and unreleased source changes.
+- [Compatibility matrix](https://vooyajs.com/project/compatibility) lists the tested framework, bundler, and browser combinations.
+- [Known limitations](https://vooyajs.com/project/known-limitations) covers unsupported paths and retired tooling.
+
+## Research
+
+- [Prebuilt Wasm experiment](https://vooyajs.com/project/prebuilt-wasm) tests shared initialization in a private Vite fixture. Vooya has no public API for importing arbitrary Wasm builds.
+- [Language provider research](https://vooyajs.com/project/language-provider-research) describes proposed extensions. Rust is the only supported source language.

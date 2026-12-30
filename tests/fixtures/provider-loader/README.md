@@ -1,51 +1,50 @@
-# Loading a prebuilt provider in a Vite application
+# A prebuilt Wasm counter in Vite
 
-This is an internal experiment for [#176](https://github.com/vooyajs/vooya/issues/176).
-It uses a small subset of the fields discussed in [#110](https://github.com/vooyajs/vooya/pull/110).
-The configuration and virtual module here are private to the fixture. The
-existing Rust provider and the synchronous build entry points stay unchanged.
+This [internal experiment](../../../docs/project/prebuilt-wasm.md) for
+[#176](https://github.com/vooyajs/vooya/issues/176) uses a subset of the
+fields discussed in [#110](https://github.com/vooyajs/vooya/pull/110). The
+plugin and virtual module are private to the fixture.
 
-After `npm ci`, run `npm run test:provider-loader` from the repository root with
-Playwright Chromium installed. The command builds the existing TypeScript
-runtime, checks the fixture types and exercises development and production
-under `/preview/lab/`. The browser launches before the test clears PATH for
-Vite. The prebuilt module is a byte literal with its WebAssembly text shown
-in the test. The consuming application has no Rust sources or source compiler
-step. Vite still builds the host JavaScript.
+After `npm ci`, run `npm run test:provider-loader` from the repository root
+with Playwright Chromium installed. The [test](../../provider-loader.mjs)
+builds the existing TypeScript runtime and checks the fixture types. It
+launches Chromium before clearing `PATH` for Vite. The counter comes from a
+byte literal, so the consumer needs no native toolchain.
 
-## Ownership
+## Read the results
 
-- The provider declares the entry, required files and extra watch inputs.
-  Its [loader](loader.js) knows how to interpret the auxiliary byte and how
-  to instantiate the module. Each mounted instance has its own mutable global.
-- The [fixture plugin](provider.ts) prepares local files asynchronously. One
-  set of inputs drives watch registration and the development revision. The
-  revision covers format, provider version, mode, loader, roles and input
-  digests. Both development and production use the binary bytes from these
-  reads. Vite handles the JavaScript graph and production asset URLs.
-- The host uses the existing `initializeWasm` from `@vooya/vite/runtime`.
-  Concurrent callers join one initialization, and a failed attempt can be
-  retried. Disposing an instance drops its reference to its Wasm state. The
-  successful initialization remains available to other callers of that
-  initializer, even after the last unmount.
+The [host](index.html) runs the same loader under `/preview/lab/` in development
+and production preview. HTTP caching is disabled. Each row counts the work
+for that step alone.
 
-The test holds a page open while changing the auxiliary file. Its first
-mount must still see the previous seed. A new page sees the updated seed.
-After the next update, a request for the oldest URL must return 404. The
-test also rejects a missing asset at build time. In the browser, two callers
-share a failed data request. On retry they make one request per binary and
-one call to `WebAssembly.compile`. Remounting after both instances have
-been disposed starts from the original seed without repeating those steps.
+| Step | Wasm requests | Data requests | `WebAssembly.compile` calls |
+| --- | ---: | ---: | ---: |
+| Two independent starts with `openDirect()` | 2 | 2 | 2 |
+| Two shared starts with `open()`, data returns 503 | 1 | 1 | 0 |
+| Both callers retry together | 1 | 1 | 1 |
+| One new counter after both close | 0 | 0 | 0 |
 
-## Limits
+Both counters start at 7 and reach 9 and 12 independently. After the first
+closes, the second reaches 13. A new counter starts at 7.
 
-Only trusted, flat local releases with explicit JavaScript, Wasm and data
-files are in scope. This experiment keeps two development snapshots of the
-binary inputs. It does not replace a running instance, make a multi-file save
-atomic, or detect compatibility from a Wasm binary. The generated runtime
-module forwards named JavaScript exports so a provider can preserve its own
-binding contract. Contract design remains with [#175](https://github.com/vooyajs/vooya/issues/175).
+## Where the work happens
 
-Rust remains the implemented authoring language. Authors own their npm
-packages. The [retired Vue builder](../../../docs/rfcs/0006-precompiled-vue-artifacts.md)
-and historical published formats are independent of this loading experiment.
+- The [provider loader](loader.js) reads the seed byte, compiles the module
+  and returns a factory. Each instance has its own mutable global.
+- The host passes the same initializer function to `initializeWasm` from
+  `@vooya/vite/runtime`. A failure allows retry. A successful result remains
+  available after disposal of the last counter.
+- The [fixture plugin](provider.ts) reads the declared inputs asynchronously
+  and registers them with Vite. The revision covers format, provider version,
+  mode, loader, roles and input digests. Vite handles JavaScript imports and
+  production asset URLs. A missing data file fails the build.
+
+Development keeps the last two binary snapshots. A page opened before a
+save can still mount with the previous seed. A new page sees the update.
+After another save the oldest data URL returns 404.
+
+Only trusted, flat local releases are in scope. This does not make multi-file
+updates atomic or replace a running instance. The synchronous Rust build API
+is unchanged. Authors retain control over packaging. The [retired Vue
+builder](../../../docs/rfcs/0006-precompiled-vue-artifacts.md) and its historical
+formats are separate from this experiment.
