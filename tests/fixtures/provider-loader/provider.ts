@@ -85,7 +85,6 @@ export function prebuilt(release: Release): Plugin {
       // An earlier read can finish after a newer version has been published.
       if (current && ticket < current.ticket) return current.code;
 
-
       // Keep relative imports and named bindings in Vite's normal ESM graph.
       // Both paths deliver exactly the binary buffers used for the revision.
       const entry = JSON.stringify("/release/" + loader);

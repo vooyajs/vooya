@@ -124,16 +124,22 @@ async function exerciseUpdate(dev) {
     return value;
   });
   async function edit(value) {
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("Missing seed update")), 5000);
-      dev.watcher.on("change", function changed(file) {
-        if (resolve(file) !== seed) return;
-        dev.watcher.off("change", changed);
-        clearTimeout(timer);
-        resolve();
+    const before = dev.watcher.listenerCount("change");
+    let timer, changed;
+    try {
+      await new Promise((done, reject) => {
+        changed = file => {
+          if (resolve(file) === seed) done();
+        };
+        timer = setTimeout(() => reject(new Error("Missing seed update")), 5000);
+        dev.watcher.on("change", changed);
+        writeFileSync(seed, Uint8Array.of(value));
       });
-      writeFileSync(seed, Uint8Array.of(value));
-    });
+    } finally {
+      clearTimeout(timer);
+      dev.watcher.off("change", changed);
+    }
+    assert.equal(dev.watcher.listenerCount("change"), before, "seed watcher leaked");
     await next.goto(base);
     await next.waitForFunction(() => window.counter !== undefined);
     assert.equal(await next.evaluate(firstValue), value);
