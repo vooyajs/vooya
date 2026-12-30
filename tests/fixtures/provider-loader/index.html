@@ -1,0 +1,8 @@
+<!doctype html>
+<title>Prebuilt provider fixture</title>
+<script type="module">
+  import { initializeWasm } from "@vooya/vite/runtime";
+  import init, { revision } from "virtual:lab-runtime";
+
+  window.counter = { revision, open: async () => (await initializeWasm(init))() };
+</script>

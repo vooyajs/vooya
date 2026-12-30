@@ -53,6 +53,7 @@
     "test:webpack": "npm run build:packages && node tests/webpack-source.mjs",
     "test:quickstart": "node tests/quickstart.mjs",
     "test:registry": "node tests/registry-consumer.mjs",
+    "test:provider-loader": "npm run build --workspace @vooya/vite && tsc -p tests/fixtures/provider-loader && node tests/provider-loader.mjs",
     "test:rust-vue": "node tests/rust-vue-source.mjs",
     "test:rust-react": "node tests/rust-react-source.mjs",
     "test:rust-type-identity": "npm run build:core && node tests/rust-type-identity.mjs",
