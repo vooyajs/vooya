@@ -32,8 +32,10 @@ step. Vite still builds the host JavaScript.
 The test holds a page open while changing the auxiliary file. Its first
 mount must still see the previous seed. A new page sees the updated seed.
 After the next update, a request for the oldest URL must return 404. The
-test also rejects a missing asset at build time and exercises a failed
-data request followed by a successful retry and remount.
+test also rejects a missing asset at build time. In the browser, two callers
+share a failed data request. On retry they make one request per binary and
+one call to `WebAssembly.compile`. Remounting after both instances have
+been disposed starts from the original seed without repeating those steps.
 
 ## Limits
 

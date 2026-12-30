@@ -74,6 +74,18 @@ async function exercise(server) {
   let fail = true;
   page.setDefaultTimeout(8000);
   page.on("pageerror", error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const compile = WebAssembly.compile;
+    window.compileCalls = 0;
+    WebAssembly.compile = (...args) => {
+      window.compileCalls++;
+      return compile(...args);
+    };
+  });
+  function checkRequests() {
+    assert.ok(requests.every(path => path.startsWith("/preview/lab/")), requests);
+    assert.deepEqual(requests.map(file => file.split(".").at(-1)).sort(), ["data", "wasm"]);
+  }
   await page.route("**/*", route => {
     const request = route.request();
     if (request.resourceType() === "fetch") {
@@ -95,20 +107,23 @@ async function exercise(server) {
   });
   assert.match(failure[0], /\.data.*503/);
   assert.equal(failure[1], failure[0]);
-  assert.equal(requests.filter(path => path.endsWith(".data")).length, 1);
+  checkRequests();
+  assert.equal(await page.evaluate(() => window.compileCalls), 0);
+  requests.length = 0;
   const outcome = await page.evaluate(async () => {
     const [left, right] = await Promise.all([window.counter.open(), window.counter.open()]);
     const values = [left.add(2), right.add(5)];
     left.dispose();
-    const next = await window.counter.open();
-    values.push(next.add(0), right.add(1));
-    next.dispose();
+    values.push(right.add(1));
     right.dispose();
+    const next = await window.counter.open();
+    values.push(next.add(0));
+    next.dispose();
     return values;
   });
-  assert.deepEqual(outcome, [9, 12, 7, 13]);
-  assert.ok(requests.every(path => path.startsWith("/preview/lab/")), requests);
-  assert.deepEqual(requests.map(file => file.split(".").at(-1)).sort(), ["data", "data", "wasm", "wasm"]);
+  assert.deepEqual(outcome, [9, 12, 13, 7]);
+  checkRequests();
+  assert.equal(await page.evaluate(() => window.compileCalls), 1);
   assert.deepEqual(errors, []);
   console.log("Shared failure, retry and remount passed", outcome);
   await page.close();
