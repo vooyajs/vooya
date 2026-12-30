@@ -13,6 +13,7 @@ Vooya 是一个公开 beta 项目，正在验证“传统 Web 应用与 WASM 之
   本仓库与 Vooya Lab 之间持续的 evidence 和 ownership loop。
 - [语言 provider 研究（英文原文）](../../project/language-provider-research.md)：
   Rust reference provider、normalized artifact 和后续跨语言 canary 的边界。
+- [接入已有的 Wasm 发行包](./prebuilt-wasm.md)探讨宿主能复用哪些接入逻辑，附可运行的 Vite 实验。
 - [预编译 Vue 组件包实验退役记录（英文原文）](../../rfcs/0006-precompiled-vue-artifacts.md)：
   专用 builder 已移除；组件作者自行组织 JS/WASM 包，preset 只准备固定工具链。
 - [路线图与 RFC（英文原文）](../../rfcs/0008-layer-boundary-and-roadmap.md)：从集成基础设施走向稳定 layer 契约的版本方向。

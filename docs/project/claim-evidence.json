@@ -52,6 +52,16 @@
       "reviewed": "main"
     },
     {
+      "id": "prebuilt-wasm-loader",
+      "statement": "A test-only Vite consumer can share initialization of a prebuilt Wasm and data pair across independent instances.",
+      "status": "research",
+      "scope": "Trusted local counter fixture in Chromium. No public provider option or additional language support.",
+      "documents": ["docs/project/prebuilt-wasm.md", "docs/zh-CN/project/prebuilt-wasm.md"],
+      "evidence": [{ "kind": "command", "value": "test:provider-loader" }, { "kind": "issue", "value": "https://github.com/vooyajs/vooya/issues/176" }],
+      "owner": "project/research",
+      "reviewed": "main"
+    },
+    {
       "id": "provider-and-browser-ide-research",
       "statement": "Additional language providers and browser IDE environments are research only.",
       "status": "research",

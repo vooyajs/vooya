@@ -104,6 +104,11 @@ these changes in an internal consuming path before publishing an extension API:
 - Provider/toolchain identity in caches, complete watch inputs, and diagnostics
   with authored source locations.
 
+The [prebuilt Wasm experiment](./prebuilt-wasm.md) exercises asynchronous
+preparation and a provider-owned loader with a Wasm and data pair. Run
+`npm run test:provider-loader` to check the Vite path. The fixture leaves
+the Rust artifact type and synchronous build API unchanged.
+
 The earlier [precompiled Vue package experiment](../rfcs/0006-precompiled-vue-artifacts.md)
 is retired. Its format is historical evidence, not a required component-package
 contract. Provider-owned loaders and prebuilt bundles remain an internal research
