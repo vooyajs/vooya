@@ -309,8 +309,22 @@ export function buildApplicationBatch(options: BuildApplicationOptions[]): Build
     return results;
   } finally {
     for (const entry of staged) discardStaging(entry.staging);
-    for (const release of releases.reverse()) release();
+    releaseAllLocks(releases);
   }
+}
+
+/** Release every acquired lock even if an earlier release throws. */
+export function releaseAllLocks(releases: readonly (() => void)[]): void {
+  const failures: unknown[] = [];
+  for (let index = releases.length - 1; index >= 0; index -= 1) {
+    try {
+      releases[index]();
+    } catch (cause) {
+      failures.push(cause);
+    }
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) throw new AggregateError(failures, "Vooya could not release every artifact build lock.");
 }
 
 function buildApplicationUnlocked({
